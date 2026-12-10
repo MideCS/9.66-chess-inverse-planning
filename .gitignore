@@ -3,4 +3,4 @@ __pycache__/
 .venv/
 results/stockfish_cache.json
 *.exe
-results/search_cache.json
+results/search_cache*.json
