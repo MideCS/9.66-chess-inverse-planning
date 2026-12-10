@@ -36,7 +36,7 @@ def main():
     p.add_argument("--max-positions", type=int, default=1000)
     p.add_argument("--test-frac", type=float, default=0.0, help="fraction of games held out")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--goals", choices=["1ply", "search", "blend"], default="1ply",
+    p.add_argument("--goals", choices=["1ply", "search", "blend"], default="search",
                    help="1ply: score the move itself; search: 4 goals scored by where the move leads; "
                         "blend: control, the same search with one averaged goal")
     p.add_argument("--ply", type=int, default=2, help="search depth in half-moves (search/blend only)")

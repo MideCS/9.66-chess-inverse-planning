@@ -31,8 +31,8 @@ Stockfish: download from stockfishchess.org and set `STOCKFISH_PATH` (defaults t
 
 ```
 python pilot_synthetic.py                       # ~3.5 min
-python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample
-python pilot_real.py --goals search --ply 2     # goal search; --goals blend for the one-goal control
+python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample (2-ply goal search by default)
+python pilot_real.py --goals blend             # one-goal control; --goals 1ply for the no-search version
 python pilot_real.py --pgn data/my_games.pgn --player <username> --test-frac 0.3
 python check_memo.py
 python check_features.py
@@ -43,6 +43,16 @@ python check_features.py
 - **How the switch rate h is learned.** Walk through `goal_posterior_sticky` and `fit_sticky` in
   `chessgoals/model.py`: the forward pass (observe a move → Bayes update; then mix with the prior
   with weight h) and how maximum likelihood picks h. Goal duration is geometric with mean 1/h.
+
+## Ideas parked for later
+
+- **Tunnel vision (mixture over search depth).** On each move the player searches at depth d with
+  probability w_d: P(move | goal) = w1·P1 + w2·P2 + w3·P3. 1 ply = never considering the opponent's
+  reply ("hope chess"), 2 ply = considering their best reply, 3 ply = also planning the follow-up.
+  Gives "% of moves where you don't consider the reply", a natural Q3 measure (should drop with Elo),
+  and explains goal-directed blunders. Costs 2 fitted weights; needs a synthetic recovery check first,
+  since depth and goal can explain the same moves. Background: Van Opheusden et al. (2023).
+  **For now the project uses 2-ply search only** (the default: `--goals search --ply 2`).
 
 ## Pilot findings
 
