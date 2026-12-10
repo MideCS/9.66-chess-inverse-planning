@@ -14,9 +14,22 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import logsumexp, softmax
 
-from .features import GOALS, goal_utilities
+from .features import GOALS
 
 NEG = -1e9
+
+# Lapse rate: every model mixes a fixed 5% of "unexplained move" (uniform over legal
+# moves) into its softmax, so a few moves no score accounts for (e.g. sacrifices)
+# can't force beta toward 0. Fixed, not fitted; applied identically to every model.
+LAPSE = 0.05
+
+
+def with_lapse(log_p, mask, lapse):
+    """log((1 - lapse) * p + lapse / n_legal), for log-probs over the last axis."""
+    if lapse == 0:
+        return log_p
+    log_uniform = -np.log(mask.sum(axis=-1, keepdims=True))
+    return np.logaddexp(np.log1p(-lapse) + log_p, np.log(lapse) + log_uniform)
 
 
 @dataclass
@@ -38,18 +51,19 @@ class Batch:
                        (self.U, self.mask, self.y, self.HU, self.Hmask, self.Hy, self.game, self.E)))
 
 
-def make_batch(examples, feats, evals=None):
-    """examples: list of data.Example; feats: {fen: (moves, F)}; evals: {fen: array}."""
+def make_batch(examples, utils, evals=None):
+    """examples: list of data.Example; utils: {fen: (moves, U (G, n))}; evals: {fen: array}."""
     K = len(examples[0].history)
-    M = max(len(feats[f][0]) for ex in examples for f in [ex.fen] + [h for h, _ in ex.history])
-    N, G = len(examples), len(GOALS)
+    M = max(len(utils[f][0]) for ex in examples for f in [ex.fen] + [h for h, _ in ex.history])
+    N = len(examples)
+    G = utils[examples[0].fen][1].shape[0]
     U, mask, y = np.zeros((N, G, M)), np.zeros((N, M), bool), np.zeros(N, int)
     HU, Hmask, Hy = np.zeros((N, K, G, M)), np.zeros((N, K, M), bool), np.zeros((N, K), int)
     E = np.zeros((N, M)) if evals is not None else None
 
     def fill(fen, uci):
-        moves, F = feats[fen]
-        return goal_utilities(F), len(moves), moves.index(uci)
+        moves, u = utils[fen]
+        return u, len(moves), moves.index(uci)
 
     for i, ex in enumerate(examples):
         u, n, y[i] = fill(ex.fen, ex.move)
@@ -65,10 +79,11 @@ def make_batch(examples, feats, evals=None):
 
 # ---------- the model ----------
 
-def log_move_given_goal(U, mask, beta):
-    """log P(move | goal) = log softmax(beta * U_goal) over legal moves. (..., G, M)"""
+def log_move_given_goal(U, mask, beta, lapse=None):
+    """log P(move | goal) = log softmax(beta * U_goal) over legal moves, plus lapse. (..., G, M)"""
+    lapse = LAPSE if lapse is None else lapse
     logits = np.where(mask[..., None, :], beta * U, NEG)
-    return logits - logsumexp(logits, axis=-1, keepdims=True)
+    return with_lapse(logits - logsumexp(logits, axis=-1, keepdims=True), mask[..., None, :], lapse)
 
 
 def goal_posterior(b, k, beta, log_prior):
@@ -89,9 +104,11 @@ def log_predict_goal(b, k, beta, log_prior):
     return np.where(b.mask, out, -np.inf)
 
 
-def log_predict_baseline(b, beta):
+def log_predict_baseline(b, beta, lapse=None):
+    lapse = LAPSE if lapse is None else lapse
     logits = np.where(b.mask, beta * b.E, NEG)
-    return np.where(b.mask, logits - logsumexp(logits, axis=1, keepdims=True), -np.inf)
+    logp = with_lapse(logits - logsumexp(logits, axis=1, keepdims=True), b.mask, lapse)
+    return np.where(b.mask, logp, -np.inf)
 
 
 # ---------- fitting (maximum likelihood) ----------
@@ -107,7 +124,7 @@ def played_logp(logp, b):
 
 
 def fit_goal_model(b, k, fit_prior=True):
-    G = len(GOALS)
+    G = b.U.shape[1]
     def nll(theta):
         if not fit_prior:
             theta = np.concatenate([theta, np.zeros(G - 1)])
@@ -124,6 +141,44 @@ def fit_baseline(b):
     nll = lambda t: -played_logp(log_predict_baseline(b, np.exp(t[0])), b).sum()
     res = minimize(nll, [0.0], method="L-BFGS-B", bounds=[(-6, 4)])
     return {"beta": float(np.exp(res.x[0])), "nll": res.fun}
+
+
+# ---------- sticky goals: the goal can switch between moves ----------
+# Before each of the player's moves the goal stays the same with probability 1 - h,
+# or is redrawn from the prior with probability h. h = 0 is a fixed goal over all
+# the history; h = 1 means history is ignored (same as k = 0). Expected goal
+# duration is about 1 / h moves. Uses all available history moves.
+
+def goal_posterior_sticky(b, beta, log_prior, h):
+    """log P(goal at the target move | all previous own moves), (N, G)."""
+    ll = log_move_given_goal(b.HU, b.Hmask, beta)                              # (N, K, G, M)
+    played = np.take_along_axis(ll, b.Hy[:, :, None, None], axis=-1)[..., 0]   # (N, K, G)
+    belief = np.broadcast_to(log_prior, played[:, 0].shape).copy()
+    for j in range(played.shape[1]):                 # oldest to newest
+        belief = belief + played[:, j]               # observe move j (Bayes)
+        belief -= logsumexp(belief, axis=1, keepdims=True)
+        # goal may switch before the next move: (1 - h) * belief + h * prior
+        belief = np.logaddexp(np.log1p(-h) + belief, np.log(h) + log_prior)
+    return belief
+
+
+def log_predict_sticky(b, beta, log_prior, h):
+    post = goal_posterior_sticky(b, beta, log_prior, h)
+    ll = log_move_given_goal(b.U, b.mask, beta)
+    return np.where(b.mask, logsumexp(post[:, :, None] + ll, axis=1), -np.inf)
+
+
+def fit_sticky(b):
+    """Fit beta, the goal prior and the switch rate h by maximum likelihood."""
+    G = b.U.shape[1]
+    def nll(theta):
+        beta, lp = _unpack(theta[:G])
+        h = 1 / (1 + np.exp(-theta[G]))
+        return -played_logp(log_predict_sticky(b, beta, lp, h), b).sum()
+    res = minimize(nll, np.zeros(G + 1), method="L-BFGS-B",
+                   bounds=[(-5, 5)] + [(-8, 8)] * (G - 1) + [(-9, 9)])
+    beta, lp = _unpack(res.x[:G])
+    return {"beta": beta, "log_prior": lp, "h": float(1 / (1 + np.exp(-res.x[G]))), "nll": res.fun}
 
 
 # ---------- evaluation ----------

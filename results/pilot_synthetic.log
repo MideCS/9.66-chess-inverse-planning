@@ -1,53 +1,59 @@
 
 === hazard 0.0  (fit 1084 moves, test 1119 moves, 20 games each) ===
- k     NLL  top1  top3  beta^  goal acc   prior^ ['attack', 'defend', 'develop', 'material']
- 0   2.663  0.20  0.44   3.34      0.21   [0.278, 0.349, 0.215, 0.159]
- 1   2.409  0.30  0.50   4.04      0.60   [0.247, 0.229, 0.354, 0.17]
- 2   2.269  0.33  0.53   4.05      0.76   [0.238, 0.189, 0.374, 0.199]
- 3   2.202  0.34  0.55   4.03      0.85   [0.249, 0.179, 0.36, 0.212]
- 4   2.161  0.35  0.56   4.05      0.89   [0.248, 0.167, 0.278, 0.307]
- 5   2.153  0.35  0.56   4.07      0.91   [0.262, 0.189, 0.3, 0.249]
-oracle (true goal known) NLL 2.099;  true beta 4.0, prior [0.35, 0.2, 0.25, 0.2], chance goal acc 0.35
+     k     NLL  top1  top3  beta^  goal acc   prior^ ['attack', 'defend', 'develop', 'material']
+     0   2.668  0.20  0.44   3.54      0.21   [0.275, 0.35, 0.213, 0.161]
+     1   2.417  0.30  0.51   4.24      0.60   [0.242, 0.237, 0.348, 0.173]
+     2   2.286  0.33  0.53   4.24      0.75   [0.243, 0.195, 0.37, 0.192]
+     3   2.219  0.34  0.55   4.19      0.84   [0.25, 0.188, 0.361, 0.202]
+     4   2.176  0.35  0.56   4.19      0.90   [0.245, 0.168, 0.304, 0.283]
+     5   2.167  0.35  0.56   4.23      0.91   [0.272, 0.183, 0.285, 0.26]
+sticky   2.167  0.35  0.56   4.23      0.91   [0.271, 0.183, 0.29, 0.256]
+oracle (true goal known) NLL 2.111;  true beta 4.0, prior [0.35, 0.2, 0.25, 0.2], chance goal acc 0.35
 confusion at k=5 (rows = true goal, cols = inferred, % of row):
               attack   defend  develop material
   attack          88        6        3        3
-  defend           5       87        5        3
+  defend           6       86        5        3
   develop          5        2       93        0
   material         5        0        1       94
-k=1 vs k=0: +0.254 nats/move, 95% CI +0.191..+0.313; moves needed for 80% power ~ 57
+sticky: h^ = 0.00 (true 0.0); vs k=0 +0.501 nats/move, 95% CI +0.426..+0.571
+k=1 vs k=0: +0.252 nats/move, 95% CI +0.189..+0.309; moves needed for 80% power ~ 54
 
 === hazard 0.2  (fit 1097 moves, test 1167 moves, 20 games each) ===
- k     NLL  top1  top3  beta^  goal acc   prior^ ['attack', 'defend', 'develop', 'material']
- 0   2.554  0.25  0.49   3.64      0.14   [0.32, 0.346, 0.138, 0.196]
- 1   2.419  0.31  0.52   3.42      0.53   [0.264, 0.314, 0.221, 0.201]
- 2   2.414  0.31  0.52   3.10      0.62   [0.298, 0.265, 0.282, 0.155]
- 3   2.433  0.31  0.52   2.81      0.65   [0.355, 0.235, 0.264, 0.147]
- 4   2.458  0.31  0.51   2.62      0.65   [0.419, 0.237, 0.217, 0.128]
- 5   2.490  0.30  0.51   2.48      0.63   [0.48, 0.255, 0.149, 0.115]
-oracle (true goal known) NLL 2.017;  true beta 4.0, prior [0.35, 0.2, 0.25, 0.2], chance goal acc 0.35
+     k     NLL  top1  top3  beta^  goal acc   prior^ ['attack', 'defend', 'develop', 'material']
+     0   2.557  0.25  0.49   3.89      0.14   [0.319, 0.346, 0.135, 0.2]
+     1   2.419  0.30  0.52   3.67      0.52   [0.261, 0.32, 0.21, 0.209]
+     2   2.411  0.31  0.53   3.49      0.62   [0.281, 0.274, 0.251, 0.193]
+     3   2.427  0.31  0.52   3.10      0.65   [0.332, 0.246, 0.263, 0.159]
+     4   2.455  0.31  0.51   2.98      0.65   [0.4, 0.254, 0.204, 0.142]
+     5   2.484  0.30  0.50   2.80      0.63   [0.468, 0.249, 0.139, 0.143]
+sticky   2.335  0.32  0.53   4.14      0.68   [0.304, 0.269, 0.217, 0.21]
+oracle (true goal known) NLL 2.030;  true beta 4.0, prior [0.35, 0.2, 0.25, 0.2], chance goal acc 0.35
 confusion at k=5 (rows = true goal, cols = inferred, % of row):
               attack   defend  develop material
-  attack          72        9       15        4
+  attack          71        9       16        4
   defend          18       60       16        5
   develop         22       13       54       11
-  material        17        8       14       62
-k=1 vs k=0: +0.135 nats/move, 95% CI +0.094..+0.172; moves needed for 80% power ~ 214
+  material        16        7       13       64
+sticky: h^ = 0.19 (true 0.2); vs k=0 +0.223 nats/move, 95% CI +0.188..+0.257
+k=1 vs k=0: +0.138 nats/move, 95% CI +0.099..+0.173; moves needed for 80% power ~ 188
 
 === hazard 1.0  (fit 1119 moves, test 1117 moves, 20 games each) ===
- k     NLL  top1  top3  beta^  goal acc   prior^ ['attack', 'defend', 'develop', 'material']
- 0   2.486  0.25  0.50   3.88      0.36   [0.364, 0.172, 0.216, 0.248]
- 1   2.744  0.21  0.44   2.25      0.29   [0.546, 0.071, 0.28, 0.104]
- 2   2.775  0.22  0.43   1.95      0.30   [0.501, 0.017, 0.264, 0.218]
- 3   2.800  0.21  0.41   1.95      0.30   [0.613, 0.0, 0.283, 0.104]
- 4   2.813  0.20  0.42   1.92      0.29   [0.553, 0.025, 0.279, 0.143]
- 5   2.829  0.20  0.43   1.71      0.28   [0.499, 0.022, 0.222, 0.256]
-oracle (true goal known) NLL 1.868;  true beta 4.0, prior [0.35, 0.2, 0.25, 0.2], chance goal acc 0.35
+     k     NLL  top1  top3  beta^  goal acc   prior^ ['attack', 'defend', 'develop', 'material']
+     0   2.498  0.25  0.50   4.20      0.36   [0.362, 0.172, 0.213, 0.253]
+     1   2.750  0.20  0.45   2.37      0.28   [0.535, 0.075, 0.268, 0.122]
+     2   2.778  0.21  0.43   2.13      0.30   [0.484, 0.017, 0.25, 0.249]
+     3   2.806  0.21  0.41   2.06      0.29   [0.603, 0.0, 0.283, 0.114]
+     4   2.820  0.20  0.42   2.03      0.28   [0.534, 0.022, 0.28, 0.164]
+     5   2.831  0.20  0.43   1.88      0.28   [0.52, 0.018, 0.216, 0.245]
+sticky   2.498  0.25  0.50   4.20      0.36   [0.362, 0.172, 0.213, 0.253]
+oracle (true goal known) NLL 1.890;  true beta 4.0, prior [0.35, 0.2, 0.25, 0.2], chance goal acc 0.35
 confusion at k=5 (rows = true goal, cols = inferred, % of row):
               attack   defend  develop material
-  attack          49        3       26       22
-  defend          47        2       29       22
+  attack          51        3       24       22
+  defend          48        2       28       22
   develop         50        2       24       24
-  material        56        4       20       19
-k=1 vs k=0: -0.258 nats/move, 95% CI -0.306..-0.209; moves needed for 80% power ~ None
+  material        57        3       22       19
+sticky: h^ = 1.00 (true 1.0); vs k=0 -0.000 nats/move, 95% CI -0.000..-0.000
+k=1 vs k=0: -0.252 nats/move, 95% CI -0.300..-0.202; moves needed for 80% power ~ None
 
 saved results/pilot_synthetic.json

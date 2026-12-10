@@ -1,0 +1,57 @@
+1 games, time control filter = None, 23 target moves
+fit on 23 moves / 1 games, test on 23 moves / 1 games  (IN-SAMPLE)
+sticky model: fitted switch rate h = 0.00 (goals last ~8104.1 moves)
+
+model       NLL/move   top1   top3    beta
+uniform        3.239   0.09   0.18     nan
+stockfish      1.485   0.61   0.78    1.24
+k=0            2.185   0.43   0.68    1.53
+k=1            2.208   0.43   0.62    1.88
+k=2            2.174   0.43   0.58    2.21
+k=3            2.160   0.43   0.59    1.63
+k=4            2.134   0.48   0.62    1.96
+k=5            2.130   0.43   0.57    1.87
+sticky         2.130   0.43   0.57    1.87
+
+9 of 23 moves were not Stockfish's top choice:
+model       NLL off  top1 off  NLL on  top1 on
+uniform       3.400     0.035   3.136    0.123
+stockfish     3.086     0.000   0.456    1.000
+k=0           2.053     0.444   2.269    0.429
+k=1           2.093     0.556   2.281    0.357
+k=2           2.025     0.444   2.270    0.429
+k=3           2.082     0.444   2.210    0.429
+k=4           2.013     0.556   2.211    0.429
+k=5           1.937     0.444   2.253    0.429
+sticky        1.937     0.444   2.253    0.429
+k=1 vs k=0: mean log-lik gain -0.023 nats/move, 95% CI by game +nan..+nan
+sticky vs k=0: mean log-lik gain +0.055 nats/move, 95% CI by game +nan..+nan
+k=1 vs stockfish: mean log-lik gain -0.723 nats/move, 95% CI by game +nan..+nan
+k=0 vs stockfish: mean log-lik gain -0.700 nats/move, 95% CI by game +nan..+nan
+
+move-by-move (top prediction of each model; * = matches the played move)
+  white  6  played Bc4     stockfish=Qb3   k=0=Nc3   k=1=Bc4*   inferred goal: material (0.59)
+  white  7  played Qb3     stockfish=Qb3*  k=0=Nc3   k=1=Nc3    inferred goal: attack (0.55)
+  white  8  played Nc3     stockfish=Qxb7   k=0=Qxb7   k=1=Qxb7    inferred goal: attack (0.65)
+  white  9  played Bg5     stockfish=Bg5*  k=0=Be3   k=1=Be3    inferred goal: attack (0.56)
+  white 10  played Nxb5    stockfish=Nxb5*  k=0=Bd3   k=1=Bxf6    inferred goal: material (0.52)
+  white 11  played Bxb5+   stockfish=Bxb5+*  k=0=Qxb5+   k=1=Qxb5+    inferred goal: attack (0.72)
+  white 12  played O-O-O   stockfish=O-O-O*  k=0=O-O-O*  k=1=Bxf6    inferred goal: attack (0.50)
+  white 13  played Rxd7    stockfish=Rxd7*  k=0=Qc4   k=1=Qc4    inferred goal: material (0.42)
+  white 14  played Rd1     stockfish=Rd1*  k=0=Bxd7+   k=1=Bxd7+    inferred goal: material (0.69)
+  white 15  played Bxd7+   stockfish=Bxf6   k=0=Bxd7+*  k=1=Bxd7+*   inferred goal: material (0.57)
+  white 16  played Qb8+    stockfish=Qb8+*  k=0=Qb8+*  k=1=Qb8+*   inferred goal: attack (0.64)
+  white 17  played Rd8#    stockfish=Rd8#*  k=0=Rd8#*  k=1=Rd8#*   inferred goal: material (0.54)
+  black  6  played Nf6     stockfish=Qf6   k=0=Bb4+   k=1=Bb4+    inferred goal: material (0.74)
+  black  7  played Qe7     stockfish=Qe7*  k=0=Nc6   k=1=Nxe4    inferred goal: material (0.95)
+  black  8  played c6      stockfish=c6*  k=0=Nc6   k=1=Qd6    inferred goal: material (0.71)
+  black  9  played b5      stockfish=Na6   k=0=b5*  k=1=b5*   inferred goal: material (0.61)
+  black 10  played cxb5    stockfish=Qb4+   k=0=cxb5*  k=1=cxb5*   inferred goal: material (0.90)
+  black 11  played Nbd7    stockfish=Nbd7*  k=0=Nbd7*  k=1=Nbd7*   inferred goal: material (0.73)
+  black 12  played Rd8     stockfish=Qc5   k=0=h6   k=1=h6    inferred goal: material (0.62)
+  black 13  played Rxd7    stockfish=Nxd7   k=0=Rxd7*  k=1=Rxd7*   inferred goal: attack (0.49)
+  black 14  played Qe6     stockfish=Qc5   k=0=h6   k=1=h6    inferred goal: material (0.56)
+  black 15  played Nxd7    stockfish=Nxd7*  k=0=Nxd7*  k=1=Nxd7*   inferred goal: material (0.59)
+  black 16  played Nxb8    stockfish=Nxb8*  k=0=Nxb8*  k=1=Nxb8*   inferred goal: material (0.69)
+
+saved results/pilot_real_search.json

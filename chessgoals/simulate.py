@@ -12,12 +12,12 @@ import chess.pgn
 import numpy as np
 from scipy.special import softmax
 
-from .features import goal_utilities, position_features
+from .features import position_utilities
 
 
-def simulate_games(n_games, beta, hazard, prior, max_plies=70, seed=0, feats=None):
+def simulate_games(n_games, beta, hazard, prior, max_plies=70, seed=0, utils=None):
     rng = np.random.default_rng(seed)
-    feats = {} if feats is None else feats
+    utils = {} if utils is None else utils
     games, true_goals = [], {}          # true_goals[(game_id, color, own_move_no)] = goal
     for gid in range(n_games):
         board, game = chess.Board(), chess.pgn.Game()
@@ -29,14 +29,14 @@ def simulate_games(n_games, beta, hazard, prior, max_plies=70, seed=0, feats=Non
             if goal[side] is None or rng.random() < hazard:
                 goal[side] = rng.choice(len(prior), p=prior)
             fen = board.fen()
-            if fen not in feats:
-                feats[fen] = position_features(fen)
-            moves, F = feats[fen]
-            p = softmax(beta * goal_utilities(F)[goal[side]])
+            if fen not in utils:
+                utils[fen] = position_utilities(fen)
+            moves, U = utils[fen]
+            p = softmax(beta * U[goal[side]])
             move = chess.Move.from_uci(moves[rng.choice(len(moves), p=p)])
             count[side] += 1
             true_goals[(gid, "white" if side else "black", count[side])] = goal[side]
             node = node.add_variation(move)
             board.push(move)
         games.append(game)
-    return games, true_goals, feats
+    return games, true_goals, utils

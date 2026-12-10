@@ -1,0 +1,464 @@
+{
+  "args": {
+    "pgn": "data/opera_game.pgn",
+    "player": null,
+    "skip": 5,
+    "kmax": 5,
+    "depth": 10,
+    "min_clock": null,
+    "max_positions": 1000,
+    "test_frac": 0.0,
+    "seed": 0,
+    "goals": "search",
+    "ply": 1,
+    "lapse": 0.05,
+    "out": "results/pilot_real_search_ply1.json"
+  },
+  "results": {
+    "uniform": {
+      "nll": 3.238995689311515,
+      "top1": 0.08857797374745602,
+      "top3": 0.17877739950323762,
+      "n": 23,
+      "off_engine": {
+        "nll": 3.399807222111993,
+        "top1": 0.0351744017819668,
+        "top3": 0.10552320534590037,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 3.1356168467969234,
+        "top1": 0.12290884143955626,
+        "top3": 0.22586938146152588,
+        "n": 14
+      }
+    },
+    "stockfish": {
+      "nll": 1.4848043309199266,
+      "top1": 0.6086956521739131,
+      "top3": 0.782608695652174,
+      "n": 23,
+      "beta": 1.2437493794926313,
+      "off_engine": {
+        "nll": 3.085614391644925,
+        "top1": 0.0,
+        "top3": 0.4444444444444444,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 0.4557121490252844,
+        "top1": 1.0,
+        "top3": 1.0,
+        "n": 14
+      }
+    },
+    "k=0": {
+      "nll": 2.497782995380015,
+      "top1": 0.3695652173913043,
+      "top3": 0.5434782608695652,
+      "n": 23,
+      "beta": 2.312328125169707,
+      "prior": {
+        "attack": 0.0,
+        "defend": 0.664,
+        "develop": 0.336,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 1.9564297763102363,
+        "top1": 0.5,
+        "top3": 0.6666666666666666,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.8457957790677306,
+        "top1": 0.2857142857142857,
+        "top3": 0.4642857142857143,
+        "n": 14
+      }
+    },
+    "k=1": {
+      "nll": 2.5383387284536387,
+      "top1": 0.391304347826087,
+      "top3": 0.5652173913043478,
+      "n": 23,
+      "beta": 2.1296530727306213,
+      "prior": {
+        "attack": 0.0,
+        "defend": 0.884,
+        "develop": 0.116,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 2.118335920368735,
+        "top1": 0.5,
+        "top3": 0.6666666666666666,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.8083405336510765,
+        "top1": 0.32142857142857145,
+        "top3": 0.5,
+        "n": 14
+      }
+    },
+    "k=2": {
+      "nll": 2.6071841119355765,
+      "top1": 0.391304347826087,
+      "top3": 0.536231884057971,
+      "n": 23,
+      "beta": 1.8183715549673394,
+      "prior": {
+        "attack": 0.0,
+        "defend": 0.976,
+        "develop": 0.024,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 2.21044619950667,
+        "top1": 0.5,
+        "top3": 0.6666666666666666,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.8622299127827304,
+        "top1": 0.32142857142857145,
+        "top3": 0.4523809523809524,
+        "n": 14
+      }
+    },
+    "k=3": {
+      "nll": 2.6317709259217605,
+      "top1": 0.3695652173913043,
+      "top3": 0.43478260869565216,
+      "n": 23,
+      "beta": 1.7541249041401228,
+      "prior": {
+        "attack": 0.0,
+        "defend": 1.0,
+        "develop": 0.0,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 2.2017541096249147,
+        "top1": 0.4444444444444444,
+        "top3": 0.4444444444444444,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.9082103078268764,
+        "top1": 0.32142857142857145,
+        "top3": 0.42857142857142855,
+        "n": 14
+      }
+    },
+    "k=4": {
+      "nll": 2.6318056110368597,
+      "top1": 0.3695652173913043,
+      "top3": 0.43478260869565216,
+      "n": 23,
+      "beta": 1.7537833290055163,
+      "prior": {
+        "attack": 0.0,
+        "defend": 1.0,
+        "develop": 0.0,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 2.2016405001760697,
+        "top1": 0.4444444444444444,
+        "top3": 0.4444444444444444,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.9083403251616535,
+        "top1": 0.32142857142857145,
+        "top3": 0.42857142857142855,
+        "n": 14
+      }
+    },
+    "k=5": {
+      "nll": 2.6052260231065594,
+      "top1": 0.32608695652173914,
+      "top3": 0.5797101449275361,
+      "n": 23,
+      "beta": 1.946647995208587,
+      "prior": {
+        "attack": 0.0,
+        "defend": 0.918,
+        "develop": 0.081,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 2.2390722962640517,
+        "top1": 0.3888888888888889,
+        "top3": 0.6666666666666666,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.8406105617910278,
+        "top1": 0.2857142857142857,
+        "top3": 0.5238095238095238,
+        "n": 14
+      }
+    },
+    "sticky": {
+      "nll": 2.4966375509818715,
+      "top1": 0.32608695652173914,
+      "top3": 0.5869565217391305,
+      "n": 23,
+      "beta": 2.3254240608020242,
+      "h": 0.9076176670680273,
+      "prior": {
+        "attack": 0.0,
+        "defend": 0.674,
+        "develop": 0.325,
+        "material": 0.0
+      },
+      "off_engine": {
+        "nll": 1.9635121706577765,
+        "top1": 0.3888888888888889,
+        "top3": 0.6666666666666666,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.8393610097616464,
+        "top1": 0.2857142857142857,
+        "top3": 0.5357142857142857,
+        "n": 14
+      }
+    }
+  },
+  "moves": [
+    {
+      "color": "white",
+      "move_no": 6,
+      "played": "Bc4",
+      "stockfish": "Qb3",
+      "k=0": "Nc3",
+      "k=1": "Bd3",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.99
+    },
+    {
+      "color": "white",
+      "move_no": 7,
+      "played": "Qb3",
+      "stockfish": "Qb3",
+      "k=0": "Nc3",
+      "k=1": "Nc3",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.71
+    },
+    {
+      "color": "white",
+      "move_no": 8,
+      "played": "Nc3",
+      "stockfish": "Qxb7",
+      "k=0": "Nc3",
+      "k=1": "Qxb7",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.97
+    },
+    {
+      "color": "white",
+      "move_no": 9,
+      "played": "Bg5",
+      "stockfish": "Bg5",
+      "k=0": "Bxf7+",
+      "k=1": "Be3",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.57
+    },
+    {
+      "color": "white",
+      "move_no": 10,
+      "played": "Nxb5",
+      "stockfish": "Nxb5",
+      "k=0": "Bxf7+",
+      "k=1": "Bxf7+",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.81
+    },
+    {
+      "color": "white",
+      "move_no": 11,
+      "played": "Bxb5+",
+      "stockfish": "Bxb5+",
+      "k=0": "Qxb5+",
+      "k=1": "Qxb5+",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.96
+    },
+    {
+      "color": "white",
+      "move_no": 12,
+      "played": "O-O-O",
+      "stockfish": "O-O-O",
+      "k=0": "Bxf6",
+      "k=1": "Bxf6",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.99
+    },
+    {
+      "color": "white",
+      "move_no": 13,
+      "played": "Rxd7",
+      "stockfish": "Rxd7",
+      "k=0": "Bxd7+",
+      "k=1": "Bxf6",
+      "k1_goal": "develop",
+      "k1_goal_p": 0.65
+    },
+    {
+      "color": "white",
+      "move_no": 14,
+      "played": "Rd1",
+      "stockfish": "Rd1",
+      "k=0": "Bxd7+",
+      "k=1": "Bxd7+",
+      "k1_goal": "develop",
+      "k1_goal_p": 0.61
+    },
+    {
+      "color": "white",
+      "move_no": 15,
+      "played": "Bxd7+",
+      "stockfish": "Bxf6",
+      "k=0": "Bxd7+",
+      "k=1": "Bxd7+",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.71
+    },
+    {
+      "color": "white",
+      "move_no": 16,
+      "played": "Qb8+",
+      "stockfish": "Qb8+",
+      "k=0": "Qxe6+",
+      "k=1": "Qxe6+",
+      "k1_goal": "defend",
+      "k1_goal_p": 1.0
+    },
+    {
+      "color": "white",
+      "move_no": 17,
+      "played": "Rd8#",
+      "stockfish": "Rd8#",
+      "k=0": "Rd8#",
+      "k=1": "Rd8#",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.88
+    },
+    {
+      "color": "black",
+      "move_no": 6,
+      "played": "Nf6",
+      "stockfish": "Qf6",
+      "k=0": "Nc6",
+      "k=1": "Nc6",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.9
+    },
+    {
+      "color": "black",
+      "move_no": 7,
+      "played": "Qe7",
+      "stockfish": "Qe7",
+      "k=0": "Nc6",
+      "k=1": "Nc6",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.52
+    },
+    {
+      "color": "black",
+      "move_no": 8,
+      "played": "c6",
+      "stockfish": "c6",
+      "k=0": "Nc6",
+      "k=1": "c5",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.99
+    },
+    {
+      "color": "black",
+      "move_no": 9,
+      "played": "b5",
+      "stockfish": "Na6",
+      "k=0": "Nbd7",
+      "k=1": "Kd8",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.96
+    },
+    {
+      "color": "black",
+      "move_no": 10,
+      "played": "cxb5",
+      "stockfish": "Qb4+",
+      "k=0": "cxb5",
+      "k=1": "cxb5",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.97
+    },
+    {
+      "color": "black",
+      "move_no": 11,
+      "played": "Nbd7",
+      "stockfish": "Nbd7",
+      "k=0": "Nbd7",
+      "k=1": "Nbd7",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.97
+    },
+    {
+      "color": "black",
+      "move_no": 12,
+      "played": "Rd8",
+      "stockfish": "Qc5",
+      "k=0": "O-O-O",
+      "k=1": "O-O-O",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.93
+    },
+    {
+      "color": "black",
+      "move_no": 13,
+      "played": "Rxd7",
+      "stockfish": "Nxd7",
+      "k=0": "Rxd7",
+      "k=1": "Rxd7",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.94
+    },
+    {
+      "color": "black",
+      "move_no": 14,
+      "played": "Qe6",
+      "stockfish": "Qc5",
+      "k=0": "Qc5",
+      "k=1": "Qe6",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.9
+    },
+    {
+      "color": "black",
+      "move_no": 15,
+      "played": "Nxd7",
+      "stockfish": "Nxd7",
+      "k=0": "Nxd7",
+      "k=1": "Nxd7",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.91
+    },
+    {
+      "color": "black",
+      "move_no": 16,
+      "played": "Nxb8",
+      "stockfish": "Nxb8",
+      "k=0": "Nxb8",
+      "k=1": "Nxb8",
+      "k1_goal": "defend",
+      "k1_goal_p": 0.97
+    }
+  ]
+}

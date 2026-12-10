@@ -123,3 +123,9 @@ def position_features(fen):
 def goal_utilities(F):
     """(n_moves, n_features) -> (n_goals, n_moves) utility table."""
     return W @ F.T
+
+
+def position_utilities(fen):
+    """1-ply goal scores: all legal moves (sorted UCI) and their (n_goals, n_moves) utilities."""
+    moves, F = position_features(fen)
+    return moves, goal_utilities(F)

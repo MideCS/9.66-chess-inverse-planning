@@ -12,9 +12,11 @@ than Stockfish-softmax? The design doc is the "9.66 Final Project" PDF.
 | `chessgoals/engine.py` | Stockfish eval of every legal move (multipv, depth 10, mates capped at ±10), cached |
 | `chessgoals/model.py` | Bayesian goal inference, posterior predictive, Stockfish baseline, ML fitting, metrics, game-level bootstrap |
 | `chessgoals/memo_model.py` | the inference + prediction step in memo (`check_memo.py` verifies it matches numpy) |
+| `chessgoals/search.py` | goal search (option A): a move is scored by the position it leads to, opponent replies against your goal; `blend` = one-goal control |
 | `chessgoals/simulate.py` | simulated goal-directed players with a known goal-switch rate |
 | `pilot_real.py` | end-to-end run on a PGN |
 | `pilot_synthetic.py` | recovery checks on simulated players (incl. goal confusion table) |
+| `compare_runs.py` | side-by-side table of `pilot_real` runs |
 | `check_features.py` | goal-score sanity checks (Qh5 position, how often goals can't separate moves) |
 
 ## Setup
@@ -30,12 +32,47 @@ Stockfish: download from stockfishchess.org and set `STOCKFISH_PATH` (defaults t
 ```
 python pilot_synthetic.py                       # ~3.5 min
 python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample
+python pilot_real.py --goals search --ply 2     # goal search; --goals blend for the one-goal control
 python pilot_real.py --pgn data/my_games.pgn --player <username> --test-frac 0.3
 python check_memo.py
 python check_features.py
 ```
 
+## To understand (Mide's notes)
+
+- **How the switch rate h is learned.** Walk through `goal_posterior_sticky` and `fit_sticky` in
+  `chessgoals/model.py`: the forward pass (observe a move → Bayes update; then mix with the prior
+  with weight h) and how maximum likelihood picks h. Goal duration is geometric with mean 1/h.
+
 ## Pilot findings
+
+### Round 3 (Dec 10, 2026): lapse, sticky goals, search, control
+
+Changes: every model mixes in a fixed 5% "unexplained move" (uniform) so a few odd moves can't
+crush β; **sticky goals** (switch rate h fitted; replaces choosing k); **goal search**: a move
+is scored by the position it leads to after the opponent's reply that is worst for your goal;
+a **one-goal control** (same search, the 4 evaluations averaged) to test whether goals matter.
+
+**Sticky goals on synthetic players:** h recovered exactly (true 0 / 0.2 / 1 → fitted 0.00 / 0.19 / 1.00).
+Matches or beats the best fixed k and never loses to k=0 (+0.50, +0.22, 0.00 nats/move vs k=0).
+
+**Opera Game, error per move (in-sample, 23 moves; Stockfish 1.49, uniform 3.24):**
+
+| | 1 ply | 2 ply | 3 ply |
+|---|---|---|---|
+| 4 goals (sticky) | 2.50 | 2.13 | 1.84 |
+| control: 1 blended goal | 2.71 | 2.30 | 1.95 |
+| off-engine moves (9): goals / control (Stockfish 3.09) | 1.96 / 2.59 | 1.94 / 2.41 | 1.70 / 1.88 |
+
+- Search does most of the work; deeper is better. 3-ply costs ~12 s/position (~3 h per version for 1,000 positions).
+- Goals beat the control at every depth, but by 0.12–0.21, about what 4 extra fitted parameters buy
+  in-sample (AIC ≈ 0.17/move here). Not separable on one game.
+- Inferred goals are unstable across depths (1 ply: defend; 2 ply: material/attack; 3 ply: defend):
+  with search, defend acts as a general "don't hang anything" score. Goals need to be more distinct.
+
+**Main test for real data:** 4 goals vs a *fitted* one-goal blend (same search, same number of
+parameters), scored on held-out games, overall and on off-engine moves. Plus a synthetic
+false-positive check (no-goal players → goals model should not win).
 
 ### Round 2 (Dec 10, 2026): 4 goals, net-material features
 

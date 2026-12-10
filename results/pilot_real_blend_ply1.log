@@ -1,0 +1,57 @@
+1 games, time control filter = None, 23 target moves
+fit on 23 moves / 1 games, test on 23 moves / 1 games  (IN-SAMPLE)
+sticky model: fitted switch rate h = 0.50 (goals last ~2.0 moves)
+
+model       NLL/move   top1   top3    beta
+uniform        3.239   0.09   0.18     nan
+stockfish      1.485   0.61   0.78    1.24
+k=0            2.708   0.28   0.43    1.05
+k=1            2.708   0.28   0.43    1.05
+k=2            2.708   0.28   0.43    1.05
+k=3            2.708   0.28   0.43    1.05
+k=4            2.708   0.28   0.43    1.05
+k=5            2.708   0.28   0.43    1.05
+sticky         2.708   0.28   0.43    1.05
+
+9 of 23 moves were not Stockfish's top choice:
+model       NLL off  top1 off  NLL on  top1 on
+uniform       3.400     0.035   3.136    0.123
+stockfish     3.086       n/a   0.456    1.000
+k=0           2.589     0.278   2.785    0.286
+k=1           2.589     0.278   2.785    0.286
+k=2           2.589     0.278   2.785    0.286
+k=3           2.589     0.278   2.785    0.286
+k=4           2.589     0.278   2.785    0.286
+k=5           2.589     0.278   2.785    0.286
+sticky        2.589     0.278   2.785    0.286
+k=1 vs k=0: mean log-lik gain +0.000 nats/move, 95% CI by game +nan..+nan
+sticky vs k=0: mean log-lik gain +0.000 nats/move, 95% CI by game +nan..+nan
+k=1 vs stockfish: mean log-lik gain -1.224 nats/move, 95% CI by game +nan..+nan
+k=0 vs stockfish: mean log-lik gain -1.224 nats/move, 95% CI by game +nan..+nan
+
+move-by-move (top prediction of each model; * = matches the played move)
+  white  6  played Bc4     stockfish=Qb3   k=0=Bg5   k=1=Bg5    inferred goal: blend (1.00)
+  white  7  played Qb3     stockfish=Qb3*  k=0=Qxf6   k=1=Qxf6    inferred goal: blend (1.00)
+  white  8  played Nc3     stockfish=Qxb7   k=0=Qxb7   k=1=Qxb7    inferred goal: blend (1.00)
+  white  9  played Bg5     stockfish=Bg5*  k=0=Bxf7+   k=1=Bxf7+    inferred goal: blend (1.00)
+  white 10  played Nxb5    stockfish=Nxb5*  k=0=Bxf6   k=1=Bxf6    inferred goal: blend (1.00)
+  white 11  played Bxb5+   stockfish=Bxb5+*  k=0=Bxf6   k=1=Bxf6    inferred goal: blend (1.00)
+  white 12  played O-O-O   stockfish=O-O-O*  k=0=Bxf6   k=1=Bxf6    inferred goal: blend (1.00)
+  white 13  played Rxd7    stockfish=Rxd7*  k=0=Bxf6   k=1=Bxf6    inferred goal: blend (1.00)
+  white 14  played Rd1     stockfish=Rd1*  k=0=Bxf6   k=1=Bxf6    inferred goal: blend (1.00)
+  white 15  played Bxd7+   stockfish=Bxf6   k=0=Qxe6+   k=1=Qxe6+    inferred goal: blend (1.00)
+  white 16  played Qb8+    stockfish=Qb8+*  k=0=Qxe6+   k=1=Qxe6+    inferred goal: blend (1.00)
+  white 17  played Rd8#    stockfish=Rd8#*  k=0=Rd8#*  k=1=Rd8#*   inferred goal: blend (1.00)
+  black  6  played Nf6     stockfish=Qf6   k=0=Nc6   k=1=Nc6    inferred goal: blend (1.00)
+  black  7  played Qe7     stockfish=Qe7*  k=0=Nc6   k=1=Nc6    inferred goal: blend (1.00)
+  black  8  played c6      stockfish=c6*  k=0=Nc6   k=1=Nc6    inferred goal: blend (1.00)
+  black  9  played b5      stockfish=Na6   k=0=Qd6   k=1=Qd6    inferred goal: blend (1.00)
+  black 10  played cxb5    stockfish=Qb4+   k=0=cxb5*  k=1=cxb5*   inferred goal: blend (1.00)
+  black 11  played Nbd7    stockfish=Nbd7*  k=0=Nbd7*  k=1=Nbd7*   inferred goal: blend (1.00)
+  black 12  played Rd8     stockfish=Qc5   k=0=Qb4   k=1=Qb4    inferred goal: blend (1.00)
+  black 13  played Rxd7    stockfish=Nxd7   k=0=Rxd7*  k=1=Rxd7*   inferred goal: blend (1.00)
+  black 14  played Qe6     stockfish=Qc5   k=0=Qc5   k=1=Qc5    inferred goal: blend (1.00)
+  black 15  played Nxd7    stockfish=Nxd7*  k=0=Nxd7*  k=1=Nxd7*   inferred goal: blend (1.00)
+  black 16  played Nxb8    stockfish=Nxb8*  k=0=Nxb8*  k=1=Nxb8*   inferred goal: blend (1.00)
+
+saved results/pilot_real_blend_ply1.json
