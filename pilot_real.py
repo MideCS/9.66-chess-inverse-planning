@@ -68,6 +68,19 @@ print(f"\n{'model':10s} {'NLL/move':>9s} {'top1':>6s} {'top3':>6s} {'beta':>7s}"
 for name, r in results.items():
     print(f"{name:10s} {r['nll']:9.3f} {r['top1']:6.2f} {r['top3']:6.2f} {r.get('beta', float('nan')):7.2f}")
 
+# The hypothesis lives in the moves that were NOT the engine's top choice.
+played_eval = test.E[np.arange(len(test)), test.y]
+best_eval = np.where(test.mask, test.E, -np.inf).max(axis=1)
+off_engine = played_eval < best_eval - 1e-6
+print(f"\n{off_engine.sum()} of {len(test)} moves were not Stockfish's top choice:")
+print(f"{'model':10s} {'NLL off':>8s} {'top1 off':>9s} {'NLL on':>7s} {'top1 on':>8s}")
+for name, logp in logps.items():
+    off = metrics(logp[off_engine], test.subset(off_engine)) if off_engine.any() else None
+    on = metrics(logp[~off_engine], test.subset(~off_engine)) if (~off_engine).any() else None
+    results[name]["off_engine"], results[name]["on_engine"] = off, on
+    fmt = lambda r, key: f"{r[key]:.3f}" if r else "  -  "
+    print(f"{name:10s} {fmt(off, 'nll'):>8s} {fmt(off, 'top1'):>9s} {fmt(on, 'nll'):>7s} {fmt(on, 'top1'):>8s}")
+
 lp = {k: played_logp(v, test) for k, v in logps.items()}
 for a, b in [("k=1", "k=0"), ("k=1", "stockfish"), ("k=0", "stockfish")]:
     d, ci = bootstrap_diff(lp[a], lp[b], test.game)

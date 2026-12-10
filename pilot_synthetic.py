@@ -15,12 +15,12 @@ import numpy as np
 
 from chessgoals.data import build_examples
 from chessgoals.features import GOALS
-from chessgoals.model import (bootstrap_diff, fit_goal_model, goal_posterior, log_predict_goal,
-                              make_batch, metrics, played_logp)
+from chessgoals.model import (bootstrap_diff, fit_goal_model, goal_posterior, log_move_given_goal,
+                              log_predict_goal, make_batch, metrics, played_logp)
 from chessgoals.simulate import simulate_games
 
 BETA_TRUE = 4.0
-PRIOR_TRUE = np.array([0.30, 0.15, 0.15, 0.20, 0.20])
+PRIOR_TRUE = np.array([0.35, 0.20, 0.25, 0.20])   # attack, defend, develop, material
 HAZARDS = [0.0, 0.2, 1.0]
 N_GAMES, K_MAX = 40, 5
 
@@ -44,7 +44,6 @@ for h in HAZARDS:
                    "prior_hat": np.exp(m["log_prior"]).round(3).tolist(),
                    "goal_acc": float((post.argmax(1) == truth).mean())}
     # Ceiling: the true goal is known, true beta.
-    from chessgoals.model import log_move_given_goal
     oracle = log_move_given_goal(test.U, test.mask, BETA_TRUE)[np.arange(len(test)), truth, test.y]
 
     d, ci = bootstrap_diff(lps[1], lps[0], test.game)
@@ -61,6 +60,16 @@ for h in HAZARDS:
               f"{r['goal_acc']:9.2f}   {r['prior_hat']}")
     print(f"oracle (true goal known) NLL {-oracle.mean():.3f};  true beta {BETA_TRUE}, "
           f"prior {PRIOR_TRUE.tolist()}, chance goal acc {PRIOR_TRUE.max():.2f}")
+    # Confusion table at k = K_MAX: true goal (rows) vs inferred goal (columns).
+    m = fit_goal_model(fit, K_MAX)
+    inferred = goal_posterior(test, K_MAX, m["beta"], m["log_prior"]).argmax(1)
+    conf = np.zeros((len(GOALS), len(GOALS)), int)
+    np.add.at(conf, (truth, inferred), 1)
+    report[h]["confusion_kmax"] = conf.tolist()
+    print(f"confusion at k={K_MAX} (rows = true goal, cols = inferred, % of row):")
+    print("            " + " ".join(f"{g[:8]:>8s}" for g in GOALS))
+    for g, row in zip(GOALS, conf):
+        print(f"  {g:9s} " + " ".join(f"{100 * c / max(row.sum(), 1):8.0f}" for c in row))
     print(f"k=1 vs k=0: {d:+.3f} nats/move, 95% CI {ci[0]:+.3f}..{ci[1]:+.3f}; "
           f"moves needed for 80% power ~ {n_needed}")
 
