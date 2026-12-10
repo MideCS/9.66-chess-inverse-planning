@@ -20,9 +20,10 @@ import numpy as np
 from chessgoals.data import build_examples, read_games
 from chessgoals.engine import eval_positions
 from chessgoals.features import GOALS, position_utilities
-from chessgoals.model import (bootstrap_diff, fit_baseline, fit_goal_model, goal_posterior,
-                              log_predict_baseline, log_predict_goal, make_batch, metrics, played_logp, uniform_logp,
-                              fit_sticky, log_predict_sticky)
+from chessgoals.model import (bootstrap_diff, fit_baseline, fit_blend, fit_goal_model, fit_sticky,
+                              goal_posterior_sticky, log_predict_baseline, log_predict_blend,
+                              log_predict_goal, log_predict_sticky, make_batch, metrics, played_logp,
+                              uniform_logp)
 
 
 def main():
@@ -91,6 +92,12 @@ def main():
                          "prior": dict(zip(names, np.exp(st["log_prior"]).round(3)))}
     dur = f"goals last ~{1 / st['h']:.1f} moves" if st["h"] > 0.01 else "no switching detected within the history window"
     print(f"sticky model: fitted switch rate h = {st['h']:.2f} ({dur})")
+    if len(names) > 1:
+        bf = fit_blend(fit)
+        logps["blend-fit"] = log_predict_blend(test, bf["beta"], bf["w"])
+        results["blend-fit"] = {**metrics(logps["blend-fit"], test), "beta": bf["beta"],
+                                "w": dict(zip(names, bf["w"].round(3)))}
+        print("control (fitted blend): weights", results["blend-fit"]["w"])
 
     print(f"\n{'model':10s} {'NLL/move':>9s} {'top1':>6s} {'top3':>6s} {'beta':>7s}")
     for name, r in results.items():
@@ -111,24 +118,34 @@ def main():
         print(f"{name:10s} {fmt(off, 'nll'):>8s} {top1_off:>9s} {fmt(on, 'nll'):>7s} {fmt(on, 'top1'):>8s}")
 
     lp = {k: played_logp(v, test) for k, v in logps.items()}
-    for a, b in [("k=1", "k=0"), ("sticky", "k=0"), ("k=1", "stockfish"), ("k=0", "stockfish")]:
+    print()
+    for a, b in [("k=1", "k=0"), ("sticky", "k=0"), ("sticky", "stockfish")]:
         d, ci = bootstrap_diff(lp[a], lp[b], test.game)
         print(f"{a} vs {b}: mean log-lik gain {d:+.3f} nats/move, 95% CI by game {ci[0]:+.3f}..{ci[1]:+.3f}")
+
+    # MAIN TEST: do goals add anything beyond search? Same scores, goal inferred vs. fixed blend.
+    if "blend-fit" in lp:
+        print("\nMAIN TEST  goals (sticky) vs fixed blend, same search; > 0 means goals help"
+              + ("" if n_test else "   [IN-SAMPLE: not a real test]"))
+        for label, sel in [("all moves", np.ones(len(test), bool)), ("off-engine moves", off_engine)]:
+            if sel.any():
+                d, ci = bootstrap_diff(lp["sticky"][sel], lp["blend-fit"][sel], test.game[sel])
+                results.setdefault("main_test", {})[label] = {"gain": d, "ci": ci, "n": int(sel.sum())}
+                print(f"  {label:17s} {d:+.3f} nats/move, 95% CI by game {ci[0]:+.3f}..{ci[1]:+.3f}  (n={sel.sum()})")
 
     # Per-move view: what did each model expect, and what was played?
     test_ex = [ex for ex in examples if ex.game_id in set(test_games.tolist())]
     print("\nmove-by-move (top prediction of each model; * = matches the played move)")
-    k1 = fit_goal_model(fit, 1)
-    post = np.exp(goal_posterior(test, 1, k1["beta"], k1["log_prior"]))
+    post = np.exp(goal_posterior_sticky(test, st["beta"], st["log_prior"], st["h"]))
     rows = []
     for i, ex in enumerate(test_ex):
         board, moves = chess.Board(ex.fen), feats[ex.fen][0]
         san = lambda j: board.san(chess.Move.from_uci(moves[j]))
-        tops = {name: san(int(np.argmax(logps[name][i]))) for name in ("stockfish", "k=0", "k=1")}
+        tops = {name: san(int(np.argmax(logps[name][i]))) for name in ("stockfish", "k=0", "sticky")}
         played = san(moves.index(ex.move))
         goal = names[int(np.argmax(post[i]))]
         rows.append({"color": ex.color, "move_no": ex.move_number, "played": played,
-                     **tops, "k1_goal": goal, "k1_goal_p": round(float(post[i].max()), 2)})
+                     **tops, "goal": goal, "goal_p": round(float(post[i].max()), 2)})
         marks = "  ".join(f"{n}={t}{'*' if t == played else ' '}" for n, t in tops.items())
         print(f"  {ex.color:5s} {ex.move_number:2d}  played {played:7s} {marks}   inferred goal: {goal} ({post[i].max():.2f})")
 

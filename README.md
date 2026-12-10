@@ -16,6 +16,7 @@ than Stockfish-softmax? The design doc is the "9.66 Final Project" PDF.
 | `chessgoals/simulate.py` | simulated goal-directed players with a known goal-switch rate |
 | `pilot_real.py` | end-to-end run on a PGN |
 | `pilot_synthetic.py` | recovery checks on simulated players (incl. goal confusion table) |
+| `pilot_controls.py` | checks the main test on simulated players: goal players (goals should win) vs no-goal blend players (goals should not) |
 | `compare_runs.py` | side-by-side table of `pilot_real` runs |
 | `check_features.py` | goal-score sanity checks (Qh5 position, how often goals can't separate moves) |
 
@@ -31,6 +32,7 @@ Stockfish: download from stockfishchess.org and set `STOCKFISH_PATH` (defaults t
 
 ```
 python pilot_synthetic.py                       # ~3.5 min
+python pilot_controls.py                        # ~3 min, main-test sanity check
 python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample (2-ply goal search by default)
 python pilot_real.py --goals blend             # one-goal control; --goals 1ply for the no-search version
 python pilot_real.py --pgn data/my_games.pgn --player <username> --test-frac 0.3
@@ -55,6 +57,28 @@ python check_features.py
   **For now the project uses 2-ply search only** (the default: `--goals search --ply 2`).
 
 ## Pilot findings
+
+### Round 4 (Dec 10, 2026): the main test and its controls
+
+**Main test** (printed by `pilot_real.py` as `MAIN TEST`): goals (sticky) vs a **fitted fixed blend**
+(`blend-fit`) on held-out games, overall and on off-engine moves, 95% CI by game. Both use exactly
+the same per-goal scores; the blend combines them into one utility with fitted weights (β + 3 weights
+vs β + 3 prior + h), so the only difference is structure: inferred, switching goals vs a fixed mix.
+
+**Does the test give the right answer on simulated players?** (held-out, ~1,100 moves each)
+
+| Simulated players | goals vs blend | verdict |
+|---|---|---|
+| have goals, switch ~every 5 moves | +0.36 [+0.29, +0.42] | goals win ✓ (h fitted 0.17, true 0.2) |
+| no goals, one fixed blend | −0.10 [−0.13, −0.07] | blend wins ✓ (weights recovered ≈ true) |
+
+So the test is not biased toward finding goals.
+
+**Opera Game, in-sample:** the fitted blend nearly ties the goals (2.145 vs 2.130; off-engine 2.06 vs 1.94),
+with weights defend 0.32 / material 0.68. The goals' edge over a *fair* control is small on this game.
+
+The held-out code path (player filter, time control, split by game, CI) was dry-run on simulated PGNs.
+**Next: run on Mide's games:** `python pilot_real.py --pgn data/<file>.pgn --player <username> --test-frac 0.3`
 
 ### Round 3 (Dec 10, 2026): lapse, sticky goals, search, control
 

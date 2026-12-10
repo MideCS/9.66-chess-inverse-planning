@@ -181,6 +181,29 @@ def fit_sticky(b):
     return {"beta": beta, "log_prior": lp, "h": float(1 / (1 + np.exp(-res.x[G]))), "nll": res.fun}
 
 
+# ---------- control: one fixed blend of the goals, nothing to infer ----------
+# Uses exactly the same per-goal scores as the goal models, but combines them into ONE
+# utility, sum_g w_g * U_g, with weights w fitted once for all moves. Same scores, about
+# the same number of fitted numbers (beta + 3 weights vs beta + 3 prior + h); the only
+# difference is structure: a fixed mix of wants vs. a goal that is inferred and can switch.
+
+def log_predict_blend(b, beta, w):
+    U = np.einsum("g,ngm->nm", w, b.U)
+    logits = np.where(b.mask, beta * U, NEG)
+    logp = with_lapse(logits - logsumexp(logits, axis=1, keepdims=True), b.mask, LAPSE)
+    return np.where(b.mask, logp, -np.inf)
+
+
+def fit_blend(b):
+    G = b.U.shape[1]
+    def unpack(theta):
+        return np.exp(theta[0]), softmax(np.concatenate([[0.0], theta[1:]]))
+    nll = lambda t: -played_logp(log_predict_blend(b, *unpack(t)), b).sum()
+    res = minimize(nll, np.zeros(G), method="L-BFGS-B", bounds=[(-5, 5)] + [(-8, 8)] * (G - 1))
+    beta, w = unpack(res.x)
+    return {"beta": beta, "w": w, "nll": res.fun}
+
+
 # ---------- evaluation ----------
 
 def metrics(logp, b):

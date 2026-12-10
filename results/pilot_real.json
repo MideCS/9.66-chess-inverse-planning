@@ -227,6 +227,49 @@
         "top3": 0.5,
         "n": 14
       }
+    },
+    "blend-fit": {
+      "nll": 2.145270302883254,
+      "top1": 0.391304347826087,
+      "top3": 0.5434782608695652,
+      "n": 23,
+      "beta": 1.581793794060889,
+      "w": {
+        "attack": 0.0,
+        "defend": 0.317,
+        "develop": 0.0,
+        "material": 0.683
+      },
+      "off_engine": {
+        "nll": 2.0561483219045646,
+        "top1": 0.4444444444444444,
+        "top3": 0.6666666666666666,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.202563004940984,
+        "top1": 0.35714285714285715,
+        "top3": 0.4642857142857143,
+        "n": 14
+      }
+    },
+    "main_test": {
+      "all moves": {
+        "gain": 0.01550630247385318,
+        "ci": [
+          NaN,
+          NaN
+        ],
+        "n": 23
+      },
+      "off-engine moves": {
+        "gain": 0.11871244718950881,
+        "ci": [
+          NaN,
+          NaN
+        ],
+        "n": 9
+      }
     }
   },
   "moves": [
@@ -236,9 +279,9 @@
       "played": "Bc4",
       "stockfish": "Qb3",
       "k=0": "Nc3",
-      "k=1": "Bc4",
-      "k1_goal": "material",
-      "k1_goal_p": 0.59
+      "sticky": "Bb5+",
+      "goal": "attack",
+      "goal_p": 0.67
     },
     {
       "color": "white",
@@ -246,9 +289,9 @@
       "played": "Qb3",
       "stockfish": "Qb3",
       "k=0": "Nc3",
-      "k=1": "Nc3",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.55
+      "sticky": "Qf5",
+      "goal": "attack",
+      "goal_p": 0.79
     },
     {
       "color": "white",
@@ -256,9 +299,9 @@
       "played": "Nc3",
       "stockfish": "Qxb7",
       "k=0": "Qxb7",
-      "k=1": "Qxb7",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.65
+      "sticky": "Qxb7",
+      "goal": "attack",
+      "goal_p": 0.89
     },
     {
       "color": "white",
@@ -266,9 +309,9 @@
       "played": "Bg5",
       "stockfish": "Bg5",
       "k=0": "Be3",
-      "k=1": "Be3",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.56
+      "sticky": "Bg5",
+      "goal": "attack",
+      "goal_p": 0.94
     },
     {
       "color": "white",
@@ -276,9 +319,9 @@
       "played": "Nxb5",
       "stockfish": "Nxb5",
       "k=0": "Bd3",
-      "k=1": "Bxf6",
-      "k1_goal": "material",
-      "k1_goal_p": 0.52
+      "sticky": "Bxf6",
+      "goal": "attack",
+      "goal_p": 0.88
     },
     {
       "color": "white",
@@ -286,9 +329,9 @@
       "played": "Bxb5+",
       "stockfish": "Bxb5+",
       "k=0": "Qxb5+",
-      "k=1": "Qxb5+",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.72
+      "sticky": "Qxb5+",
+      "goal": "attack",
+      "goal_p": 0.89
     },
     {
       "color": "white",
@@ -296,9 +339,9 @@
       "played": "O-O-O",
       "stockfish": "O-O-O",
       "k=0": "O-O-O",
-      "k=1": "Bxf6",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.5
+      "sticky": "Bxd7+",
+      "goal": "attack",
+      "goal_p": 0.67
     },
     {
       "color": "white",
@@ -306,9 +349,9 @@
       "played": "Rxd7",
       "stockfish": "Rxd7",
       "k=0": "Qc4",
-      "k=1": "Qc4",
-      "k1_goal": "material",
-      "k1_goal_p": 0.42
+      "sticky": "Bxd7+",
+      "goal": "attack",
+      "goal_p": 0.66
     },
     {
       "color": "white",
@@ -316,9 +359,9 @@
       "played": "Rd1",
       "stockfish": "Rd1",
       "k=0": "Bxd7+",
-      "k=1": "Bxd7+",
-      "k1_goal": "material",
-      "k1_goal_p": 0.69
+      "sticky": "Bxd7+",
+      "goal": "attack",
+      "goal_p": 0.51
     },
     {
       "color": "white",
@@ -326,9 +369,9 @@
       "played": "Bxd7+",
       "stockfish": "Bxf6",
       "k=0": "Bxd7+",
-      "k=1": "Bxd7+",
-      "k1_goal": "material",
-      "k1_goal_p": 0.57
+      "sticky": "Bxd7+",
+      "goal": "defend",
+      "goal_p": 0.51
     },
     {
       "color": "white",
@@ -336,9 +379,9 @@
       "played": "Qb8+",
       "stockfish": "Qb8+",
       "k=0": "Qb8+",
-      "k=1": "Qb8+",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.64
+      "sticky": "Qb8+",
+      "goal": "defend",
+      "goal_p": 0.56
     },
     {
       "color": "white",
@@ -346,9 +389,9 @@
       "played": "Rd8#",
       "stockfish": "Rd8#",
       "k=0": "Rd8#",
-      "k=1": "Rd8#",
-      "k1_goal": "material",
-      "k1_goal_p": 0.54
+      "sticky": "Rd8#",
+      "goal": "defend",
+      "goal_p": 0.44
     },
     {
       "color": "black",
@@ -356,9 +399,9 @@
       "played": "Nf6",
       "stockfish": "Qf6",
       "k=0": "Bb4+",
-      "k=1": "Bb4+",
-      "k1_goal": "material",
-      "k1_goal_p": 0.74
+      "sticky": "Bb4+",
+      "goal": "material",
+      "goal_p": 0.9
     },
     {
       "color": "black",
@@ -366,9 +409,9 @@
       "played": "Qe7",
       "stockfish": "Qe7",
       "k=0": "Nc6",
-      "k=1": "Nxe4",
-      "k1_goal": "material",
-      "k1_goal_p": 0.95
+      "sticky": "Nxe4",
+      "goal": "material",
+      "goal_p": 0.99
     },
     {
       "color": "black",
@@ -376,9 +419,9 @@
       "played": "c6",
       "stockfish": "c6",
       "k=0": "Nc6",
-      "k=1": "Qd6",
-      "k1_goal": "material",
-      "k1_goal_p": 0.71
+      "sticky": "Qd8",
+      "goal": "material",
+      "goal_p": 0.99
     },
     {
       "color": "black",
@@ -386,9 +429,9 @@
       "played": "b5",
       "stockfish": "Na6",
       "k=0": "b5",
-      "k=1": "b5",
-      "k1_goal": "material",
-      "k1_goal_p": 0.61
+      "sticky": "b5",
+      "goal": "material",
+      "goal_p": 0.99
     },
     {
       "color": "black",
@@ -396,9 +439,9 @@
       "played": "cxb5",
       "stockfish": "Qb4+",
       "k=0": "cxb5",
-      "k=1": "cxb5",
-      "k1_goal": "material",
-      "k1_goal_p": 0.9
+      "sticky": "cxb5",
+      "goal": "material",
+      "goal_p": 0.99
     },
     {
       "color": "black",
@@ -406,9 +449,9 @@
       "played": "Nbd7",
       "stockfish": "Nbd7",
       "k=0": "Nbd7",
-      "k=1": "Nbd7",
-      "k1_goal": "material",
-      "k1_goal_p": 0.73
+      "sticky": "Nbd7",
+      "goal": "material",
+      "goal_p": 0.99
     },
     {
       "color": "black",
@@ -416,9 +459,9 @@
       "played": "Rd8",
       "stockfish": "Qc5",
       "k=0": "h6",
-      "k=1": "h6",
-      "k1_goal": "material",
-      "k1_goal_p": 0.62
+      "sticky": "h6",
+      "goal": "material",
+      "goal_p": 0.93
     },
     {
       "color": "black",
@@ -426,9 +469,9 @@
       "played": "Rxd7",
       "stockfish": "Nxd7",
       "k=0": "Rxd7",
-      "k=1": "Rxd7",
-      "k1_goal": "attack",
-      "k1_goal_p": 0.49
+      "sticky": "Rxd7",
+      "goal": "material",
+      "goal_p": 0.91
     },
     {
       "color": "black",
@@ -436,9 +479,9 @@
       "played": "Qe6",
       "stockfish": "Qc5",
       "k=0": "h6",
-      "k=1": "h6",
-      "k1_goal": "material",
-      "k1_goal_p": 0.56
+      "sticky": "h6",
+      "goal": "material",
+      "goal_p": 0.89
     },
     {
       "color": "black",
@@ -446,9 +489,9 @@
       "played": "Nxd7",
       "stockfish": "Nxd7",
       "k=0": "Nxd7",
-      "k=1": "Nxd7",
-      "k1_goal": "material",
-      "k1_goal_p": 0.59
+      "sticky": "Nxd7",
+      "goal": "material",
+      "goal_p": 0.59
     },
     {
       "color": "black",
@@ -456,9 +499,9 @@
       "played": "Nxb8",
       "stockfish": "Nxb8",
       "k=0": "Nxb8",
-      "k=1": "Nxb8",
-      "k1_goal": "material",
-      "k1_goal_p": 0.69
+      "sticky": "Nxb8",
+      "goal": "material",
+      "goal_p": 0.53
     }
   ]
 }
