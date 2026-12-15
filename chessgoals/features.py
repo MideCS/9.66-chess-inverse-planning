@@ -28,7 +28,7 @@ GOALS = ["attack", "defend", "position"]
 W = np.array([
     [1.0,  0.0,  1.0, 1.5,  1.5,  0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0],  # attack: checks, captures, threats
     [0.0,  0.0,  0.0, 0.0,  1.5,  0.0, 0.5,  0.0, 1.0, 1.0,  0.0, 0.0, 0.0],  # defend: protect pieces and king
-    [0.0,  1.0,  0.0, 0.0,  1.5,  1.0, 1.0,  0.5, 0.0, 0.0,  1.0, 0.5, 1.0],  # position: activity, king pressure
+    [0.0,  1.0,  0.0, 0.0,  1.5,  1.0, 1.0,  0.5, 0.0, 0.0,  1.0, 0.5, 2.0],  # position: activity, pawns, king pressure
 ])
 
 
@@ -103,6 +103,12 @@ def pawn_passed(board, color, sq):
                                for er in ahead):
             return 0.0
     return ((r - 1) if color == chess.WHITE else (6 - r)) / 5
+
+
+def pawn_advance(board, color):
+    """Total ranks `color`'s pawns have advanced from their starting rank."""
+    return sum((chess.square_rank(sq) - 1) if color == chess.WHITE else (6 - chess.square_rank(sq))
+               for sq in board.pieces(chess.PAWN, color))
 
 
 def passed_pawns(board, color):

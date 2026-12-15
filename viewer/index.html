@@ -115,7 +115,7 @@ footer{padding-top:8px;padding-bottom:36px}
     <section>
       <h2>What the earlier moves suggest the player wants</h2>
       <div class="bars" id="belief"></div>
-      <p class="note">This is the belief going into the move shown, built from the player's earlier moves (below) and then allowed to switch with probability h. The move shown is not part of it yet; it counts as evidence for the next move.</p>
+      <p class="note">This is the belief going into the move shown, built from the player's earlier moves (below), then allowed to switch with probability h. The move shown is not part of it yet; it counts as evidence for the next move.</p>
     </section>
 
     <section>
@@ -247,7 +247,7 @@ function strip() {
   document.querySelectorAll(".cells button").forEach(b => b.onclick = () => { idx = +b.dataset.i; view = -1; render(); });
   $("key").innerHTML = data.goals.map(g => `<span><i style="background:${GCOL[g]}"></i>${GLAB[g]}</span>`).join("");
   const f = data.fitted;
-  $("status").textContent = `Fitted on this game: switch rate h = ${f.h} (goals last about ${f.h > 0.01 ? (1 / f.h).toFixed(1) : "∞"} moves), β = ${f.beta}.`;
+  $("status").textContent = `Fitted on this game: switch rate h = ${f.h} (goals last about ${f.h > 0.01 ? (1 / f.h).toFixed(1) : "∞"} moves), β = ${f.beta}${f.gamma !== undefined ? `, opportunity weight γ = ${f.gamma}` : ""}.`;
 }
 
 async function load(g) {

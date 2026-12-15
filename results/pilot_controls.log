@@ -1,12 +1,12 @@
 
-goal players (h=0.2): 1087 held-out moves
-  goals (sticky) NLL 2.342  (h^ = 0.17)
-  fixed blend    NLL 2.701  (w^ = {'attack': np.float64(0.42), 'defend': np.float64(0.25), 'develop': np.float64(0.23), 'material': np.float64(0.1)})
-  goals vs blend: +0.359 nats/move, 95% CI +0.289..+0.422  -> goals win
+goal players (h=0.2): 1104 held-out moves
+  goals (sticky) NLL 1.596  (h^ = 0.19)
+  fixed blend    NLL 2.221  (w^ = {'attack': np.float64(0.33), 'defend': np.float64(0.34), 'position': np.float64(0.32)})
+  goals vs blend: +0.625 nats/move, 95% CI +0.566..+0.684  -> goals win
 
-blend players (no goals): 1200 held-out moves
-  goals (sticky) NLL 2.647  (h^ = 0.92)
-  fixed blend    NLL 2.552  (w^ = {'attack': np.float64(0.35), 'defend': np.float64(0.19), 'develop': np.float64(0.27), 'material': np.float64(0.19)})
-  goals vs blend: -0.095 nats/move, 95% CI -0.125..-0.068  -> blend wins
+blend players (no goals): 1144 held-out moves
+  goals (sticky) NLL 1.765  (h^ = 1.00)
+  fixed blend    NLL 1.533  (w^ = {'attack': np.float64(0.39), 'defend': np.float64(0.24), 'position': np.float64(0.36)})
+  goals vs blend: -0.233 nats/move, 95% CI -0.269..-0.197  -> blend wins
 
 saved results/pilot_controls.json

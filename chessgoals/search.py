@@ -21,7 +21,7 @@ from pathlib import Path
 import chess
 import numpy as np
 
-from .features import (CENTER, GOALS, VALUE, king_zone, mobility, passed_pawns,
+from .features import (CENTER, GOALS, VALUE, king_zone, mobility, passed_pawns, pawn_advance,
                        rooks_on_open_files, standardize)
 
 WIN = 30.0                   # forced mate (capped so it doesn't swamp the softmax)
@@ -54,7 +54,7 @@ def pressure(board, color):
 
 def position_value(board, color):
     """What `color`'s pieces can do later: development, castling, center, mobility,
-    rooks on open files, passed pawns. Each part is roughly in pawn-ish units."""
+    rooks on open files, pawn advancement (passed pawns count extra). Roughly pawn-ish units."""
     back = 0 if color == chess.WHITE else 7
     minors = sum(1 for sq, p in board.piece_map().items() if p.color == color
                  and p.piece_type in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(sq) != back)
@@ -62,7 +62,8 @@ def position_value(board, color):
     castled = chess.square_rank(k) == back and chess.square_file(k) in (1, 2, 6)
     center = sum(len(board.attackers(color, sq)) for sq in CENTER)
     return (minors + castled + center / 2 + mobility(board, color) / 5
-            + rooks_on_open_files(board, color) / 2 + passed_pawns(board, color))
+            + rooks_on_open_files(board, color) / 2 + 2 * passed_pawns(board, color)
+            + pawn_advance(board, color) / 10)
 
 
 def evaluate(board, us, base):
@@ -70,9 +71,10 @@ def evaluate(board, us, base):
     `base` = (our material, their material) before the move being scored."""
     them = not us
     ours, theirs = material(board, us), material(board, them)
-    # Shared by every goal: nobody wants to lose material. Only attack values taking it.
-    lost = MATERIAL_W * min(0, ours - base[0])
+    # Shared by every goal: nobody wants to come out behind in material (net, so an even
+    # trade costs nothing). Only attack also values the taking itself.
     taken = base[1] - theirs                    # what we captured on the way, trades included
+    lost = MATERIAL_W * min(0, (ours - base[0]) + taken)
     return np.array([
         lost + MATERIAL_W * taken + en_prise(board, them) / 3,               # attack: take pieces (+ checks, mate)
         lost - (en_prise(board, us) + pressure(board, us)) / 3,              # defend: pieces and king safe
