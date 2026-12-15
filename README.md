@@ -62,6 +62,23 @@ python check_features.py
 
 ## Pilot findings
 
+### Round 5b (Dec 14, 2026): optional shared move-quality term (`--quality`, for science)
+
+P(move | goal) ∝ exp(β·U_goal + β_q·eval): the goal picks the type of move, the Stockfish eval
+(shared by all goals) picks which one. One extra fitted number; not the default. In-sample:
+
+| | your game | Opera |
+|---|---|---|
+| Stockfish alone | 2.452 | 1.485 |
+| goals (sticky) | 2.545 | 2.947 |
+| goals + quality | **2.159** | 1.411 |
+| fixed blend + quality | 2.178 | **1.345** |
+
+Move-type preferences on top of Stockfish help a lot on your game (−0.29 nats/move vs Stockfish
+alone, top-1 39% vs 32%) and a little on Opera. Most of that comes from the type preferences
+themselves (the blend gets it too); inferring the goal from history adds +0.02 on your game and
+−0.07 on Opera. Single games, in-sample: the held-out run decides.
+
 ### Round 5 (Dec 14, 2026): goals = move types, chosen by ablation against hand labels
 
 The question the model should answer is "what kind of move is the player thinking of next"

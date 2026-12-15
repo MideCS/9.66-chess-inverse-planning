@@ -42,13 +42,14 @@ class Batch:
     Hy: np.ndarray
     game: np.ndarray
     E: np.ndarray | None = None
+    HE: np.ndarray | None = None     # (N, K, M) Stockfish evals in the history positions (--quality)
 
     def __len__(self):
         return len(self.y)
 
     def subset(self, idx):
         return Batch(*(None if v is None else v[idx] for v in
-                       (self.U, self.mask, self.y, self.HU, self.Hmask, self.Hy, self.game, self.E)))
+                       (self.U, self.mask, self.y, self.HU, self.Hmask, self.Hy, self.game, self.E, self.HE)))
 
 
 def make_batch(examples, utils, evals=None):
@@ -60,6 +61,9 @@ def make_batch(examples, utils, evals=None):
     U, mask, y = np.zeros((N, G, M)), np.zeros((N, M), bool), np.zeros(N, int)
     HU, Hmask, Hy = np.zeros((N, K, G, M)), np.zeros((N, K, M), bool), np.zeros((N, K), int)
     E = np.zeros((N, M)) if evals is not None else None
+    # History evals only if every history position was evaluated (needed for the quality term).
+    has_hist = evals is not None and all(f in evals for ex in examples for f, _ in ex.history)
+    HE = np.zeros((N, K, M)) if has_hist else None
 
     def fill(fen, uci):
         moves, u = utils[fen]
@@ -73,16 +77,21 @@ def make_batch(examples, utils, evals=None):
         for j, (fen, uci) in enumerate(ex.history):
             u, n, Hy[i, j] = fill(fen, uci)
             HU[i, j, :, :n], Hmask[i, j, :n] = u, True
+            if HE is not None:
+                HE[i, j, :n] = evals[fen]
     game = np.array([ex.game_id for ex in examples])
-    return Batch(U, mask, y, HU, Hmask, Hy, game, E)
+    return Batch(U, mask, y, HU, Hmask, Hy, game, E, HE)
 
 
 # ---------- the model ----------
 
-def log_move_given_goal(U, mask, beta, lapse=None):
-    """log P(move | goal) = log softmax(beta * U_goal) over legal moves, plus lapse. (..., G, M)"""
+def log_move_given_goal(U, mask, beta, lapse=None, E=None, beta_q=0.0):
+    """log P(move | goal) = log softmax(beta * U_goal + beta_q * eval) over legal moves, plus lapse.
+    The optional quality term (Stockfish eval, same for every goal) lets the goal pick the TYPE of
+    move and quality pick WHICH move of that type. (..., G, M)"""
     lapse = LAPSE if lapse is None else lapse
-    logits = np.where(mask[..., None, :], beta * U, NEG)
+    z = beta * U if (E is None or beta_q == 0) else beta * U + beta_q * E[..., None, :]
+    logits = np.where(mask[..., None, :], z, NEG)
     return with_lapse(logits - logsumexp(logits, axis=-1, keepdims=True), mask[..., None, :], lapse)
 
 
@@ -149,9 +158,9 @@ def fit_baseline(b):
 # the history; h = 1 means history is ignored (same as k = 0). Expected goal
 # duration is about 1 / h moves. Uses all available history moves.
 
-def goal_posterior_sticky(b, beta, log_prior, h):
+def goal_posterior_sticky(b, beta, log_prior, h, beta_q=0.0):
     """log P(goal at the target move | all previous own moves), (N, G)."""
-    ll = log_move_given_goal(b.HU, b.Hmask, beta)                              # (N, K, G, M)
+    ll = log_move_given_goal(b.HU, b.Hmask, beta, E=b.HE, beta_q=beta_q)                              # (N, K, G, M)
     played = np.take_along_axis(ll, b.Hy[:, :, None, None], axis=-1)[..., 0]   # (N, K, G)
     belief = np.broadcast_to(log_prior, played[:, 0].shape).copy()
     for j in range(played.shape[1]):                 # oldest to newest
@@ -162,26 +171,30 @@ def goal_posterior_sticky(b, beta, log_prior, h):
     return belief
 
 
-def log_predict_sticky(b, beta, log_prior, h):
-    post = goal_posterior_sticky(b, beta, log_prior, h)
-    ll = log_move_given_goal(b.U, b.mask, beta)
+def log_predict_sticky(b, beta, log_prior, h, beta_q=0.0):
+    post = goal_posterior_sticky(b, beta, log_prior, h, beta_q)
+    ll = log_move_given_goal(b.U, b.mask, beta, E=b.E, beta_q=beta_q)
     return np.where(b.mask, logsumexp(post[:, :, None] + ll, axis=1), -np.inf)
 
 
-def fit_sticky(b, fit_prior=True):
+def fit_sticky(b, fit_prior=True, quality=False):
     """Fit beta, the goal prior and the switch rate h by maximum likelihood.
-    fit_prior=False holds the prior uniform (every goal equally likely a priori)."""
+    fit_prior=False holds the prior uniform (every goal equally likely a priori).
+    quality=True also fits beta_q, the weight on the Stockfish eval shared by every goal."""
     G = b.U.shape[1]
+    nq = 1 if quality else 0
     def unpack(theta):
         prior = theta[1:G] if fit_prior else np.zeros(G - 1)
         beta, lp = _unpack(np.concatenate([[theta[0]], prior]))
-        return beta, lp, 1 / (1 + np.exp(-theta[-1]))
+        i = G if fit_prior else 1
+        bq = float(np.exp(theta[i + 1])) if quality else 0.0
+        return beta, lp, 1 / (1 + np.exp(-theta[i])), bq
     nll = lambda t: -played_logp(log_predict_sticky(b, *unpack(t)), b).sum()
-    n = (G if fit_prior else 1) + 1
+    n = (G if fit_prior else 1) + 1 + nq
     res = minimize(nll, np.zeros(n), method="L-BFGS-B",
-                   bounds=[(-5, 5)] + [(-8, 8)] * (n - 2) + [(-9, 9)])
-    beta, lp, h = unpack(res.x)
-    return {"beta": beta, "log_prior": lp, "h": float(h), "nll": res.fun}
+                   bounds=[(-5, 5)] + [(-8, 8)] * (n - 2 - nq) + [(-9, 9)] + [(-6, 4)] * nq)
+    beta, lp, h, bq = unpack(res.x)
+    return {"beta": beta, "log_prior": lp, "h": float(h), "beta_q": bq, "nll": res.fun}
 
 
 # ---------- control: one fixed blend of the goals, nothing to infer ----------
@@ -190,21 +203,24 @@ def fit_sticky(b, fit_prior=True):
 # the same number of fitted numbers (beta + 3 weights vs beta + 3 prior + h); the only
 # difference is structure: a fixed mix of wants vs. a goal that is inferred and can switch.
 
-def log_predict_blend(b, beta, w):
+def log_predict_blend(b, beta, w, beta_q=0.0):
     U = np.einsum("g,ngm->nm", w, b.U)
-    logits = np.where(b.mask, beta * U, NEG)
+    z = beta * U if beta_q == 0 else beta * U + beta_q * b.E
+    logits = np.where(b.mask, z, NEG)
     logp = with_lapse(logits - logsumexp(logits, axis=1, keepdims=True), b.mask, LAPSE)
     return np.where(b.mask, logp, -np.inf)
 
 
-def fit_blend(b):
+def fit_blend(b, quality=False):
     G = b.U.shape[1]
     def unpack(theta):
-        return np.exp(theta[0]), softmax(np.concatenate([[0.0], theta[1:]]))
+        return (np.exp(theta[0]), softmax(np.concatenate([[0.0], theta[1:G]])),
+                float(np.exp(theta[G])) if quality else 0.0)
     nll = lambda t: -played_logp(log_predict_blend(b, *unpack(t)), b).sum()
-    res = minimize(nll, np.zeros(G), method="L-BFGS-B", bounds=[(-5, 5)] + [(-8, 8)] * (G - 1))
-    beta, w = unpack(res.x)
-    return {"beta": beta, "w": w, "nll": res.fun}
+    res = minimize(nll, np.zeros(G + quality), method="L-BFGS-B",
+                   bounds=[(-5, 5)] + [(-8, 8)] * (G - 1) + [(-6, 4)] * quality)
+    beta, w, bq = unpack(res.x)
+    return {"beta": beta, "w": w, "beta_q": bq, "nll": res.fun}
 
 
 # ---------- evaluation ----------

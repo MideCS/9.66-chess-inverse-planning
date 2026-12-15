@@ -41,6 +41,8 @@ def main():
                    help="1ply (default): score what the move does; search: older 2-ply version, "
                         "goals scored by where the move leads; "
                         "blend: control, the same search with one averaged goal")
+    p.add_argument("--quality", action="store_true",
+                   help="also fit variants where every goal shares a Stockfish-eval term (one more number)")
     p.add_argument("--fit-prior", action="store_true",
                    help="fit the goal prior (default: uniform, every goal equally likely a priori)")
     p.add_argument("--ply", type=int, default=2, help="search depth in half-moves (search/blend only)")
@@ -64,7 +66,9 @@ def main():
                                  evaluator="goals" if args.goals == "search" else "blend")
     else:
         feats = {f: position_utilities(f) for f in fens}
-    evals = eval_positions({ex.fen: feats[ex.fen][0] for ex in examples}, depth=args.depth)
+    # --quality also needs Stockfish evals of the history positions (more engine time).
+    eval_fens = fens if args.quality else {ex.fen for ex in examples}
+    evals = eval_positions({f: feats[f][0] for f in eval_fens}, depth=args.depth)
     batch = make_batch(examples, feats, evals)
     names = GOALS if batch.U.shape[1] == len(GOALS) else ["blend"]
 
@@ -101,6 +105,17 @@ def main():
         results["blend-fit"] = {**metrics(logps["blend-fit"], test), "beta": bf["beta"],
                                 "w": dict(zip(names, bf["w"].round(3)))}
         print("control (fitted blend): weights", results["blend-fit"]["w"])
+    if args.quality:
+        # Goal picks the TYPE of move, Stockfish eval picks WHICH move (one extra number, beta_q).
+        sq = fit_sticky(fit, fit_prior=args.fit_prior, quality=True)
+        logps["sticky+q"] = log_predict_sticky(test, sq["beta"], sq["log_prior"], sq["h"], sq["beta_q"])
+        results["sticky+q"] = {**metrics(logps["sticky+q"], test), "beta": sq["beta"], "h": sq["h"], "beta_q": sq["beta_q"]}
+        bq = fit_blend(fit, quality=True)
+        logps["blend+q"] = log_predict_blend(test, bq["beta"], bq["w"], bq["beta_q"])
+        results["blend+q"] = {**metrics(logps["blend+q"], test), "beta": bq["beta"], "beta_q": bq["beta_q"],
+                              "w": dict(zip(names, bq["w"].round(3)))}
+        print(f"quality term: sticky+q h = {sq['h']:.2f}, beta = {sq['beta']:.2f}, beta_q = {sq['beta_q']:.2f}; "
+              f"blend+q beta_q = {bq['beta_q']:.2f}, stockfish alone beta = {bl['beta']:.2f}")
 
     print(f"\n{'model':10s} {'NLL/move':>9s} {'top1':>6s} {'top3':>6s} {'beta':>7s}")
     for name, r in results.items():
@@ -122,7 +137,10 @@ def main():
 
     lp = {k: played_logp(v, test) for k, v in logps.items()}
     print()
-    for a, b in [("k=1", "k=0"), ("sticky", "k=0"), ("sticky", "stockfish")]:
+    pairs = [("k=1", "k=0"), ("sticky", "k=0"), ("sticky", "stockfish")]
+    if "sticky+q" in lp:
+        pairs += [("sticky+q", "stockfish"), ("sticky+q", "blend+q")]
+    for a, b in pairs:
         d, ci = bootstrap_diff(lp[a], lp[b], test.game)
         print(f"{a} vs {b}: mean log-lik gain {d:+.3f} nats/move, 95% CI by game {ci[0]:+.3f}..{ci[1]:+.3f}")
 

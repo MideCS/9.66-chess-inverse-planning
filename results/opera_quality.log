@@ -1,0 +1,71 @@
+1 games, time control filter = None, 23 target moves
+fit on 23 moves / 1 games, test on 23 moves / 1 games  (IN-SAMPLE)
+sticky model: fitted switch rate h = 0.12 (goals last ~8.3 moves)
+control (fitted blend): weights {'attack': np.float64(0.362), 'defend': np.float64(0.591), 'position': np.float64(0.047)}
+quality term: sticky+q h = 1.00, beta = 1.04, beta_q = 1.33; blend+q beta_q = 1.32, stockfish alone beta = 1.24
+
+model       NLL/move   top1   top3    beta
+uniform        3.239   0.09   0.18     nan
+stockfish      1.485   0.61   0.78    1.24
+k=0            2.911   0.24   0.41    2.07
+k=1            2.927   0.15   0.45    0.92
+k=2            2.904   0.15   0.40    0.98
+k=3            2.906   0.15   0.40    0.92
+k=4            2.909   0.15   0.41    0.91
+k=5            2.909   0.20   0.44    0.90
+sticky         2.947   0.20   0.33    0.98
+blend-fit      2.816   0.24   0.45    2.64
+sticky+q       1.411   0.57   0.74    1.04
+blend+q        1.345   0.61   0.78    2.10
+
+9 of 23 moves were not Stockfish's top choice:
+model       NLL off  top1 off  NLL on  top1 on
+uniform       3.400     0.035   3.136    0.123
+stockfish     3.086       n/a   0.456    1.000
+k=0           2.887     0.167   2.926    0.286
+k=1           3.016     0.056   2.870    0.214
+k=2           2.925     0.056   2.891    0.214
+k=3           2.940     0.056   2.884    0.214
+k=4           2.946     0.056   2.886    0.214
+k=5           2.931     0.056   2.895    0.286
+sticky        2.978     0.056   2.926    0.286
+blend-fit     2.662     0.167   2.914    0.286
+sticky+q      2.904     0.000   0.451    0.929
+blend+q       2.743     0.111   0.447    0.929
+
+k=1 vs k=0: mean log-lik gain -0.016 nats/move, 95% CI by game +nan..+nan
+sticky vs k=0: mean log-lik gain -0.036 nats/move, 95% CI by game +nan..+nan
+sticky vs stockfish: mean log-lik gain -1.462 nats/move, 95% CI by game +nan..+nan
+sticky+q vs stockfish: mean log-lik gain +0.074 nats/move, 95% CI by game +nan..+nan
+sticky+q vs blend+q: mean log-lik gain -0.065 nats/move, 95% CI by game +nan..+nan
+
+MAIN TEST  goals (sticky) vs fixed blend, same search; > 0 means goals help   [IN-SAMPLE: not a real test]
+  all moves         -0.131 nats/move, 95% CI by game +nan..+nan  (n=23)
+  off-engine moves  -0.317 nats/move, 95% CI by game +nan..+nan  (n=9)
+
+move-by-move (top prediction of each model; * = matches the played move)
+  white  6  played Bc4     stockfish=Qb3   k=0=Bg5   sticky=Bg5    inferred goal: defend (0.76)
+  white  7  played Qb3     stockfish=Qb3*  k=0=Bb5+   sticky=Bb5+    inferred goal: defend (0.74)
+  white  8  played Nc3     stockfish=Qxb7   k=0=Qxb7   sticky=Qxb7    inferred goal: defend (0.72)
+  white  9  played Bg5     stockfish=Bg5*  k=0=Nd5   sticky=Nd5    inferred goal: defend (0.68)
+  white 10  played Nxb5    stockfish=Nxb5*  k=0=Bxf6   sticky=Bxf6    inferred goal: defend (0.55)
+  white 11  played Bxb5+   stockfish=Bxb5+*  k=0=Bxf6   sticky=Bxf6    inferred goal: position (0.46)
+  white 12  played O-O-O   stockfish=O-O-O*  k=0=Bxf6   sticky=Bxf6    inferred goal: defend (0.56)
+  white 13  played Rxd7    stockfish=Rxd7*  k=0=Bxf6   sticky=Bxf6    inferred goal: defend (0.46)
+  white 14  played Rd1     stockfish=Rd1*  k=0=Bxf6   sticky=Bxf6    inferred goal: attack (0.73)
+  white 15  played Bxd7+   stockfish=Bxf6   k=0=Bxd7+*  sticky=Qxe6+    inferred goal: attack (0.66)
+  white 16  played Qb8+    stockfish=Qb8+*  k=0=Qxe6+   sticky=Qxe6+    inferred goal: attack (0.85)
+  white 17  played Rd8#    stockfish=Rd8#*  k=0=Rd8#*  sticky=Rd8#*   inferred goal: attack (0.84)
+  black  6  played Nf6     stockfish=Qf6   k=0=Bb4+   sticky=Bb4+    inferred goal: attack (0.77)
+  black  7  played Qe7     stockfish=Qe7*  k=0=b5   sticky=b5    inferred goal: attack (0.69)
+  black  8  played c6      stockfish=c6*  k=0=b5   sticky=b5    inferred goal: attack (0.68)
+  black  9  played b5      stockfish=Na6   k=0=b5*  sticky=b5*   inferred goal: attack (0.57)
+  black 10  played cxb5    stockfish=Qb4+   k=0=h6   sticky=h6    inferred goal: defend (0.39)
+  black 11  played Nbd7    stockfish=Nbd7*  k=0=Nbd7*  sticky=Nbd7*   inferred goal: attack (0.39)
+  black 12  played Rd8     stockfish=Qc5   k=0=a6   sticky=a6    inferred goal: defend (0.39)
+  black 13  played Rxd7    stockfish=Nxd7   k=0=Qc5   sticky=Qc5    inferred goal: defend (0.49)
+  black 14  played Qe6     stockfish=Qc5   k=0=h6   sticky=h6    inferred goal: defend (0.56)
+  black 15  played Nxd7    stockfish=Nxd7*  k=0=Nxd7*  sticky=Nxd7*   inferred goal: defend (0.72)
+  black 16  played Nxb8    stockfish=Nxb8*  k=0=Nxb8*  sticky=Nxb8*   inferred goal: defend (0.71)
+
+saved results/opera_quality.json
