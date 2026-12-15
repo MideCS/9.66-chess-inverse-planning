@@ -91,6 +91,10 @@ footer{padding-top:8px;padding-bottom:36px}
     <button id="g-mide" aria-pressed="true">Your game</button>
     <button id="g-opera" aria-pressed="false">Opera Game</button>
   </div>
+  <div class="tabs" role="group" aria-label="Model">
+    <button id="m-plain" aria-pressed="true">Goals only</button>
+    <button id="m-q" aria-pressed="false">Goals + move quality</button>
+  </div>
 </header>
 
 <main>
@@ -142,7 +146,8 @@ footer{padding-top:8px;padding-bottom:36px}
 
 <script>
 {
-const FILES = {mide: "mide.json", opera: "opera.json"};
+const FILES = {mide: "mide.json", opera: "opera.json", mide_q: "mide_q.json", opera_q: "opera_q.json"};
+let mode = "";   // "" = goals only, "_q" = goals + move quality (Stockfish eval picks the move within a type)
 const GCOL = {attack: "var(--attack)", defend: "var(--defend)", develop: "var(--develop)", position: "var(--position)", material: "var(--material)"};
 const GLAB = {attack: "Attack", defend: "Defend", develop: "Develop", position: "Position", material: "Material"};
 const PIECE = {k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"};
@@ -220,7 +225,9 @@ function render() {
   const P = [["goals", "Goal model"], ["blend", "Fixed blend"], ["stockfish", "Stockfish"]];
   $("preds").innerHTML = P.map(([k, lab]) => {
     const top = m.top[k], mx = top[0].p;
-    return `<div class="pcol"><h3>${lab}</h3><div class="pp">Gave it ${pct(m.p_played[k])}</div><ol>${top.map(t =>
+    const ties = m.top[k + "_ties"] || 0;
+    const tieNote = ties ? `<div class="pp">Top guess tied with ${ties} other move${ties > 1 ? "s" : ""}</div>` : "";
+    return `<div class="pcol"><h3>${lab}</h3><div class="pp">Gave it ${pct(m.p_played[k])}</div>${tieNote}<ol>${top.map(t =>
       `<li class="${t.uci === m.played.uci ? "hit" : ""}"><i class="w" style="width:${(t.p / mx * 100).toFixed(0)}%"></i><span>${esc(t.san)}</span><span class="p">${pct(t.p)}</span></li>`).join("")}</ol></div>`;
   }).join("");
 
@@ -247,18 +254,21 @@ function strip() {
   document.querySelectorAll(".cells button").forEach(b => b.onclick = () => { idx = +b.dataset.i; view = -1; render(); });
   $("key").innerHTML = data.goals.map(g => `<span><i style="background:${GCOL[g]}"></i>${GLAB[g]}</span>`).join("");
   const f = data.fitted;
-  $("status").textContent = `Fitted on this game: switch rate h = ${f.h} (goals last about ${f.h > 0.01 ? (1 / f.h).toFixed(1) : "∞"} moves), β = ${f.beta}${f.gamma !== undefined ? `, opportunity weight γ = ${f.gamma}` : ""}.`;
+  $("status").textContent = `Fitted on this game: switch rate h = ${f.h} (goals last about ${f.h > 0.01 ? (1 / f.h).toFixed(1) : "∞"} moves), β = ${f.beta}${data.quality ? `, move-quality weight = ${f.beta_q}` : ""}.`;
 }
 
 async function load(g) {
   game = g;
+  const key = g + mode;
   $("g-mide").setAttribute("aria-pressed", g === "mide");
   $("g-opera").setAttribute("aria-pressed", g === "opera");
+  $("m-plain").setAttribute("aria-pressed", mode === "");
+  $("m-q").setAttribute("aria-pressed", mode === "_q");
   $("sub").textContent = "Loading game…";
   try {
-    if (!cache[g]) { const r = await fetch(FILES[g]); cache[g] = await r.json(); }
+    if (!cache[key]) { const r = await fetch(FILES[key]); cache[key] = await r.json(); }
   } catch (e) { $("sub").textContent = "Couldn't load the game data."; return; }
-  data = cache[g]; idx = 0; view = -1;
+  data = cache[key]; idx = 0; view = -1;
   if (offOnly && !visible().length) offOnly = $("offonly").checked = false;
   const vis = visible(); idx = vis[0] ?? 0;
   $("sub").textContent = `${data.label} · result ${data.result} · ${data.moves.length} moves modeled · fitted on this game alone`;
@@ -268,6 +278,8 @@ function step(d) {
   const vis = visible(), pos = vis.indexOf(idx), n = Math.min(vis.length - 1, Math.max(0, (pos < 0 ? 0 : pos) + d));
   idx = vis[n]; view = -1; render();
 }
+$("m-plain").onclick = () => { mode = ""; load(game); };
+$("m-q").onclick = () => { mode = "_q"; load(game); };
 $("prev").onclick = () => step(-1);
 $("next").onclick = () => step(1);
 $("slider").oninput = e => { idx = visible()[+e.target.value]; view = -1; render(); };

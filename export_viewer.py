@@ -37,26 +37,30 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--anonymize", action="store_true", help="replace player names with White/Black")
     p.add_argument("--fit-prior", action="store_true", help="fit the goal prior instead of holding it uniform")
+    p.add_argument("--quality", action="store_true",
+                   help="goal model and blend also use the Stockfish eval (goal picks the type, eval picks the move)")
     args = p.parse_args()
 
     games = read_games(args.pgn)
     examples, _ = build_examples(games, time_control=None)
     fens = sorted({ex.fen for ex in examples} | {f for ex in examples for f, _ in ex.history})
     utils = {f: position_utilities(f) for f in fens}
-    evals = eval_positions({ex.fen: utils[ex.fen][0] for ex in examples})
+    eval_fens = fens if args.quality else [ex.fen for ex in examples]
+    evals = eval_positions({f: utils[f][0] for f in eval_fens})
     b = make_batch(examples, utils, evals)
 
-    st, bf, bl = fit_sticky(b, fit_prior=args.fit_prior), fit_blend(b), fit_baseline(b)
-    beta, log_prior, h = st["beta"], st["log_prior"], st["h"]
-    preds = {"goals": log_predict_sticky(b, beta, log_prior, h),
-             "blend": log_predict_blend(b, bf["beta"], bf["w"]),
+    st = fit_sticky(b, fit_prior=args.fit_prior, quality=args.quality)
+    bf, bl = fit_blend(b, quality=args.quality), fit_baseline(b)
+    beta, log_prior, h, bq = st["beta"], st["log_prior"], st["h"], st["beta_q"]
+    preds = {"goals": log_predict_sticky(b, beta, log_prior, h, bq),
+             "blend": log_predict_blend(b, bf["beta"], bf["w"], bf["beta_q"]),
              "stockfish": log_predict_baseline(b, bl["beta"])}
 
     # Belief trajectory through the history, exactly as goal_posterior_sticky computes it.
-    ll = log_move_given_goal(b.HU, b.Hmask, beta)
+    ll = log_move_given_goal(b.HU, b.Hmask, beta, E=b.HE, beta_q=bq)
     played = np.take_along_axis(ll, b.Hy[:, :, None, None], axis=-1)[..., 0]     # (N, K, G)
     # What the move itself says about the goal (it only enters the belief for later moves).
-    ll_now = log_move_given_goal(b.U, b.mask, beta)
+    ll_now = log_move_given_goal(b.U, b.mask, beta, E=b.E, beta_q=bq)
     own = np.take_along_axis(ll_now, b.y[:, None, None], axis=-1)[..., 0]          # (N, G)
     own = np.exp(own - logsumexp(own, axis=1, keepdims=True))
 
@@ -81,6 +85,8 @@ def main():
             order = np.argsort(-lp[i, :n])[:5]
             tops[name] = [{"san": san(ex.fen, moves[k]), "uci": moves[k], "p": round(float(np.exp(lp[i, k])), 3)}
                           for k in order]
+            # how many other legal moves score exactly as high as the top guess (arrow is arbitrary then)
+            tops[name + "_ties"] = int((np.abs(lp[i, :n] - lp[i, order[0]]) < 1e-9).sum() - 1)
         y = int(b.y[i])
         ev = b.E[i, :n]
         moves_out.append({
@@ -98,7 +104,8 @@ def main():
     moves_out.sort(key=lambda m: (m["move_number"], m["color"] != "white"))
     out = {"label": args.label, "players": names,
            "result": g.get("Result", "*"), "goals": GOALS,
-           "fitted": {"beta": round(beta, 2), "h": round(h, 2),
+           "quality": bool(args.quality),
+           "fitted": {"beta": round(beta, 2), "h": round(h, 2), "beta_q": round(bq, 2),
                       "prior": np.exp(log_prior).round(3).tolist(),
                       "blend_w": bf["w"].round(3).tolist()},
            "moves": moves_out}

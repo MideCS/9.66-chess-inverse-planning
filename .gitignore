@@ -8,3 +8,5 @@ data/mide_*.pgn
 data/chesscom/
 results/mide_*
 viewer/mide.json
+viewer/mide_q.json
+results/stockfish_shard_*.json

@@ -21,6 +21,7 @@ than Stockfish-softmax? The design doc is the "9.66 Final Project" PDF.
 | `check_features.py` | goal-score sanity checks (Qh5 position, how often goals can't separate moves) |
 | `labels/hand_labels.txt` | hand labels (attack/defend/position) for every modeled move of both pilot games |
 | `feature_study.py`, `feature_compare.py` | feature ablation against the hand labels (Round 5) |
+| `prefill_stockfish.py` | fills the Stockfish cache with several engines in parallel before a big run |
 | `export_viewer.py`, `viewer/` | move-by-move viewer: board, goal belief, per-move evidence, model predictions |
 
 ## Setup
@@ -61,6 +62,29 @@ python check_features.py
   The project now scores what each move does (Round 5), so this would apply to the search version only.
 
 ## Pilot findings
+
+### Round 6 (Dec 15, 2026): held-out test on Mide's games
+
+633 ten-minute games; 1,000 random moves (after move 5, >= 30 s on the clock), up to 10 moves of
+history; fit on 700 moves / 331 games, test on 300 moves / 142 games. 95% CIs by game.
+
+| NLL/move (test) | all | top-1 | top-3 | off-engine (153) |
+|---|---|---|---|---|
+| Stockfish | 2.351 | 36% | 60% | 3.070 |
+| fixed blend | 2.430 | 31% | 61% | **2.742** |
+| goals, no history (k=0) | 2.543 | 29% | 54% | 2.898 |
+| goals, sticky (h = 0.32) | 2.581 | 28% | 53% | 2.877 |
+| goals + quality (h = 0.20) | 2.168 | 37% | **68%** | 2.802 |
+| blend + quality | **2.164** | 39% | 66% | 2.831 |
+
+- Q1: goals alone lose to Stockfish (−0.23 [−0.40, −0.04]); with the quality term they beat it
+  (+0.18 [+0.10, +0.27]). Move-type preferences add real information beyond move quality.
+- Main test: inferring the goal from history does not beat stable tastes. Without quality the blend
+  wins (−0.15 [−0.23, −0.06]); with quality it is a tie (−0.004 [−0.05, +0.04]).
+- Q2: history does not help: error rises from k=0 (2.54) to k=10 (2.65); sticky vs k=0 −0.04 [−0.12, +0.03].
+- Reading: for this player, a stable style predicts moves beyond the engine; a moment-to-moment
+  intention inferred from recent moves does not, under these three move-type goals.
+- Engine time: `prefill_stockfish.py` evaluates positions with 8 engines in parallel (~3.5x faster).
 
 ### Round 5b (Dec 14, 2026): optional shared move-quality term (`--quality`, for science)
 
