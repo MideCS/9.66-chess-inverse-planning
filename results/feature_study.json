@@ -1,0 +1,84 @@
+{
+ "config": {
+  "shared": {
+   "loses": 1
+  },
+  "attack": {
+   "check": 1,
+   "captures_gain": 1,
+   "threats": 1,
+   "threat_gain": 1
+  },
+  "defend": {
+   "restore": 1,
+   "safety_gain": 1,
+   "defends": 1,
+   "king_safety": 1
+  },
+  "position": {
+   "develop": 1,
+   "castle": 1,
+   "center": 1,
+   "mobility": 1,
+   "open_file": 1,
+   "pawn_push": 1,
+   "passed": 1
+  }
+ },
+ "score": {
+  "mide": {
+   "agree": 0.5957446808510638,
+   "nll": 2.524693261643386,
+   "h": 0.9783552392664149,
+   "recall": [
+    0.69,
+    0.73,
+    0.43
+   ],
+   "conf": [
+    [
+     24,
+     5,
+     6
+    ],
+    [
+     5,
+     16,
+     1
+    ],
+    [
+     4,
+     17,
+     16
+    ]
+   ]
+  },
+  "opera": {
+   "agree": 0.6956521739130435,
+   "nll": 2.7712656481532667,
+   "h": 0.9998766054240137,
+   "recall": [
+    0.6,
+    0.71,
+    0.83
+   ],
+   "conf": [
+    [
+     6,
+     3,
+     1
+    ],
+    [
+     2,
+     5,
+     0
+    ],
+    [
+     0,
+     1,
+     5
+    ]
+   ]
+  }
+ }
+}

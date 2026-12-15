@@ -10,25 +10,24 @@ VALUE = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5,
          chess.QUEEN: 9, chess.KING: 100}   # king "value" only matters for exchanges
 CENTER = chess.SquareSet([chess.D4, chess.E4, chess.D5, chess.E5])
 
-FEATURES = ["check", "king_zone", "threats", "captures", "loses",
-            "develop", "castle", "center", "defends", "king_safety",
-            "mobility", "open_file", "passed"]
+# The goals score what a move DOES (its type), not where it leads. Chosen by a feature study
+# (feature_study.py, feature_compare.py): the smallest set that matches hand labels of move type
+# on both pilot games; every feature here costs agreement when removed. All weights are 1.
+FEATURES = ["check", "captures_gain", "threat_gain",      # attack: checks, captures, new threats
+            "restore", "safety_gain",                     # defend: recaptures, saving threatened pieces
+            "develop", "castle", "pawn_push",             # position: development, castling, pawn moves
+            "loses"]                                      # shared: nobody wants to lose material
 
-# Rough scales so the features are comparable (Methodology step 2: "normalize").
-SCALE = np.array([1, 3, 3, 3, 3, 1, 1, 2, 3, 3, 5, 1, 1], dtype=float)
+# Rough scales so the features are comparable: material in units of a minor piece (3 pawns).
+SCALE = np.array([1, 3, 3, 3, 3, 1, 1, 1, 3], dtype=float)
 
-# attack: go after the king and loose pieces (now); defend: protect pieces and king (now);
-# position: improve what your pieces can do later (activity, center, development, structure).
 GOALS = ["attack", "defend", "position"]
 
-# Hand-set goal weights: one row per goal, one column per feature.
-# Nobody wants to lose material, so every goal shares the "loses" penalty. Only attack values
-# taking pieces ("captures", trades included); goals differ in what else they reward.
-#                check kzone thrt capt  loses dev  castle cntr defs ksafe mob  open pass
+#                check capt thrt  rest safe  dev castle pawn  loses
 W = np.array([
-    [1.0,  0.0,  1.0, 1.5,  1.5,  0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0],  # attack: checks, captures, threats
-    [0.0,  0.0,  0.0, 0.0,  1.5,  0.0, 0.5,  0.0, 1.0, 1.0,  0.0, 0.0, 0.0],  # defend: protect pieces and king
-    [0.0,  1.0,  0.0, 0.0,  1.5,  1.0, 1.0,  0.5, 0.0, 0.0,  1.0, 0.5, 2.0],  # position: activity, pawns, king pressure
+    [1.0,  1.0, 1.0,  0.0, 0.0,  0.0, 0.0,  0.0,  1.0],   # attack: checks, captures, threats
+    [0.0,  0.0, 0.0,  1.0, 1.0,  0.0, 0.0,  0.0,  1.0],   # defend: take back, keep pieces safe
+    [0.0,  0.0, 0.0,  0.0, 0.0,  1.0, 1.0,  1.0,  1.0],   # position: develop, castle, push pawns
 ])
 
 
@@ -121,51 +120,9 @@ def enemy_pressure_on_king(board, color):
 
 
 def move_features(board, move):
-    us, them = board.turn, not board.turn
-    piece = board.piece_at(move.from_square)
-    back_rank = 0 if us == chess.WHITE else 7
-    castle = board.is_castling(move)
-
-    after = board.copy(stack=False)
-    after.push(move)
-    dest = move.to_square
-    if castle:  # the rook is the piece doing the work after castling
-        dest = chess.square(3 if chess.square_file(move.to_square) < 4 else 5, back_rank)
-    mover_value = VALUE[after.piece_type_at(dest)]
-    hits = after.attacks(dest)
-
-    net = net_material(board, move)
-    # Enemy pieces the moved piece now attacks that are loose or worth more than it.
-    # A piece that can simply be taken threatens nothing, so those moves get 0.
-    safe = lost_on_arrival(board, move) == 0
-    threats = safe * sum(VALUE[p.piece_type] for sq in hits
-                  if (p := after.piece_at(sq)) and p.color == them and p.piece_type != chess.KING
-                  and (not after.is_attacked_by(them, sq) or VALUE[p.piece_type] > mover_value))
-    # Own pieces under attack that the moved piece now defends.
-    defends = sum(VALUE[p.piece_type] for sq in hits
-                  if (p := after.piece_at(sq)) and p.color == us and p.piece_type != chess.KING
-                  and after.is_attacked_by(them, sq))
-    king_safety = enemy_pressure_on_king(board, us) - enemy_pressure_on_king(after, us)
-    open_file = (piece.piece_type == chess.ROOK and not castle
-                 and file_status(after, us, chess.square_file(dest)) > file_status(board, us, chess.square_file(move.from_square)))
-    passed = (pawn_passed(after, us, move.to_square) if piece.piece_type == chess.PAWN and not move.promotion else 0.0)
-
-    return np.array([
-        board.gives_check(move),
-        len(hits & king_zone(after, them)),
-        threats,
-        captured_value(board, move),
-        min(net, 0),
-        piece.piece_type in (chess.KNIGHT, chess.BISHOP)
-            and chess.square_rank(move.from_square) == back_rank,
-        castle,
-        len(hits & CENTER) + (dest in CENTER),
-        defends,
-        king_safety,
-        mobility(after, us) - mobility(board, us),
-        open_file * file_status(after, us, chess.square_file(dest)),
-        passed,
-    ], dtype=float)
+    """The FEATURES of one move, in order (raw units)."""
+    f = candidate_features(board, move)
+    return np.array([f[k] for k in FEATURES], dtype=float)
 
 
 def position_features(fen):
@@ -193,3 +150,75 @@ def position_utilities(fen):
     """1-ply goal scores: all legal moves (sorted UCI) and their (n_goals, n_moves) utilities."""
     moves, F = position_features(fen)
     return moves, standardize(goal_utilities(F))
+
+
+# ---------- candidate move-level features (feature study, see feature_study.py) ----------
+
+def material_of(board, color):
+    return sum(VALUE[p.piece_type] for p in board.piece_map().values()
+               if p.color == color and p.piece_type != chess.KING)
+
+
+def loose_value(board, color):
+    """Value of `color`'s pieces (not the king) that are attacked and undefended,
+    or attacked by something cheaper: what the opponent is threatening to win."""
+    total = 0
+    for sq, p in board.piece_map().items():
+        if p.color != color or p.piece_type == chess.KING:
+            continue
+        att = board.attackers(not color, sq)
+        if att and (not board.attackers(color, sq) or
+                    min(VALUE[board.piece_type_at(a)] for a in att) < VALUE[p.piece_type]):
+            total += VALUE[p.piece_type]
+    return total
+
+
+def candidate_features(board, move):
+    """Every candidate feature of one move, as a dict (raw units: pawns, squares, 0/1)."""
+    us, them = board.turn, not board.turn
+    piece = board.piece_at(move.from_square)
+    back_rank = 0 if us == chess.WHITE else 7
+    castle = board.is_castling(move)
+    after = board.copy(stack=False)
+    after.push(move)
+    dest = move.to_square
+    if castle:
+        dest = chess.square(3 if chess.square_file(move.to_square) < 4 else 5, back_rank)
+    hits = after.attacks(dest)
+    mover_value = VALUE[after.piece_type_at(dest)]
+    taken = captured_value(board, move)
+    deficit = max(0, material_of(board, them) - material_of(board, us))
+    restore = min(taken, deficit)           # taking back what we are down: a recapture
+    safe = lost_on_arrival(board, move) == 0
+    return {
+        # attack
+        "check": float(board.gives_check(move)),
+        "captures": taken,
+        "captures_gain": taken - restore,   # captures beyond restoring material
+        "threats": safe * sum(VALUE[p.piece_type] for sq in hits
+                              if (p := after.piece_at(sq)) and p.color == them and p.piece_type != chess.KING
+                              and (not after.is_attacked_by(them, sq) or VALUE[p.piece_type] > mover_value)),
+        "threat_gain": max(0, loose_value(after, them) - loose_value(board, them)),
+        "king_zone": len(hits & king_zone(after, them)),
+        # defend
+        "restore": restore,
+        "safety_gain": loose_value(board, us) - loose_value(after, us),   # escape / protect / remove attacker
+        "defends": sum(VALUE[p.piece_type] for sq in hits
+                       if (p := after.piece_at(sq)) and p.color == us and p.piece_type != chess.KING
+                       and after.is_attacked_by(them, sq)),
+        "king_safety": enemy_pressure_on_king(board, us) - enemy_pressure_on_king(after, us),
+        # position
+        "develop": float(piece.piece_type in (chess.KNIGHT, chess.BISHOP)
+                         and chess.square_rank(move.from_square) == back_rank),
+        "castle": float(castle),
+        "center": len(hits & CENTER) + (dest in CENTER),
+        "mobility": mobility(after, us) - mobility(board, us),
+        "open_file": float(piece.piece_type == chess.ROOK and not castle
+                           and file_status(after, us, chess.square_file(dest))
+                           > file_status(board, us, chess.square_file(move.from_square))),
+        "pawn_push": float(piece.piece_type == chess.PAWN and not board.is_capture(move)),
+        "quiet": float(not board.is_capture(move) and not board.gives_check(move)),
+        "passed": pawn_passed(after, us, move.to_square) if piece.piece_type == chess.PAWN and not move.promotion else 0.0,
+        # shared
+        "loses": min(net_material(board, move), 0),
+    }

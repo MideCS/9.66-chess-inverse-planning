@@ -1,0 +1,122 @@
+# Hand labels: A = attack, D = defend, P = position. Written before looking at model readings.
+# Rules: A = captures that start a trade or win material, checks, moves creating a threat to win a piece.
+#        D = moving/protecting a threatened piece, blocking/escaping check, recapturing to restore material.
+#        P = development, castling, pawn moves (incl. promotion), rooks to files, quiet improving moves.
+# game  move        label  why
+opera 6.Bc4         P  develops
+opera 6...Nf6       P  develops
+opera 7.Qb3         A  double attack on b7 and f7
+opera 7...Qe7       D  covers f7 against the threat
+opera 8.Nc3         P  develops (also covers e4)
+opera 8...c6        P  quiet pawn move, prepares b5
+opera 9.Bg5         P  develops with a pin
+opera 9...b5        A  attacks the Bc4
+opera 10.Nxb5       A  sacrificial capture
+opera 10...cxb5     A  takes a free knight
+opera 11.Bxb5+      A  capture with check
+opera 11...Nbd7     D  blocks the check
+opera 12.O-O-O      P  castles (rook to the d-file)
+opera 12...Rd8      D  protects the pinned Nd7
+opera 13.Rxd7       A  capture
+opera 13...Rxd7     D  recaptures
+opera 14.Rd1        A  piles up on the pinned rook
+opera 14...Qe6      D  tries to break the pin / offer a trade
+opera 15.Bxd7+      A  capture with check
+opera 15...Nxd7     D  recaptures, out of check
+opera 16.Qb8+       A  queen sacrifice with check
+opera 16...Nxb8     D  forced capture out of check
+opera 17.Rd8#       A  mate
+mide 6.e4           P  center pawn
+mide 6...Nf6        P  develops
+mide 7.Bxc4         A  wins back the pawn
+mide 7...g6         P  prepares fianchetto
+mide 8.Bg5          P  develops with a pin
+mide 8...Bg7        P  fianchetto
+mide 9.Bxf6         A  starts a trade
+mide 9...Bxf6       D  recaptures
+mide 10.Nf3         P  develops
+mide 10...O-O       P  castles
+mide 11.e5          A  attacks the Bf6
+mide 11...Bg7       D  moves the attacked bishop
+mide 12.O-O         P  castles
+mide 12...Re8       P  rook to the e-file
+mide 13.Re1         P  rook to the e-file
+mide 13...a6        P  prepares b5
+mide 14.Qb3         P  quiet queen move
+mide 14...b5        A  attacks the Bc4
+mide 15.Bd3         D  moves the attacked bishop
+mide 15...Nd7       P  develops toward c5
+mide 16.a4          P  pawn lever
+mide 16...Nc5       A  attacks Qb3 and Bd3
+mide 17.Qc2         D  moves the attacked queen
+mide 17...b4        A  attacks the Nc3
+mide 18.Na2         D  moves the attacked knight
+mide 18...b3        A  forks Qc2 and Na2
+mide 19.Qxc5        A  takes a knight
+mide 19...bxa2      A  takes a knight
+mide 20.Rxa2        D  recaptures
+mide 20...e6        P  pawn move against the center
+mide 21.d6          P  passed pawn push
+mide 21...Bf8       A  targets the d6 pawn
+mide 22.Qc6         A  attacks the Ra8
+mide 22...Bd7       D  meets the threat (hits the queen)
+mide 23.Qe4         D  queen escapes
+mide 23...Rc8       P  rook to the c-file
+mide 24.Bxa6        A  takes a pawn
+mide 24...Bc6       A  attacks the Qe4
+mide 25.Qh4         D  queen escapes
+mide 25...Bxf3      A  takes a knight
+mide 26.Qxd8        A  takes the queen (starts the trade)
+mide 26...Rcxd8     D  recaptures
+mide 27.gxf3        D  recaptures the bishop
+mide 27...Bh6       P  bishop to an active diagonal
+mide 28.Bb5         A  attacks the Re8
+mide 28...Rf8       D  rook escapes
+mide 29.Rc1         P  rook to the open c-file
+mide 29...f6        A  attacks the e5 pawn
+mide 30.Rc5         D  protects e5
+mide 30...fxe5      A  takes a pawn
+mide 31.d7          P  passed pawn push
+mide 31...Rf5       D  protects e5 (and eyes f3)
+mide 32.Rc8         A  attacks the Rd8
+mide 32...Bg5       D  protects d8
+mide 33.Rxd8+       A  capture with check
+mide 33...Bxd8      D  recaptures
+mide 34.b3          P  quiet pawn move
+mide 34...Rxf3      A  takes a pawn
+mide 35.Rc2         P  rook activation
+mide 35...Rd3       A  goes after b3 (blunders the rook)
+mide 36.Bxd3        A  takes the rook
+mide 36...Kg7       P  king walk
+mide 37.Bb5         P  quiet bishop move
+mide 37...Kf8       P  king toward the center
+mide 38.Rc8         A  attacks the Bd8
+mide 38...Ke7       D  protects the bishop
+mide 39.a5          P  passed pawn push
+mide 39...e4        P  passed pawn push
+mide 40.a6          P  passed pawn push
+mide 40...e3        P  passed pawn push
+mide 41.fxe3        A  takes the pawn
+mide 41...g5        P  pawn push
+mide 42.a7          P  passed pawn push
+mide 42...g4        P  pawn push
+mide 43.a8=Q        P  promotes
+mide 43...g3        P  pawn push
+mide 44.Rxd8        A  takes the bishop
+mide 44...gxh2+     A  capture with check
+mide 45.Kxh2        D  takes the checking pawn
+mide 45...e5        P  pawn push
+mide 46.Qe4         A  attacks h7 and e5
+mide 46...Kxd8      A  takes the rook
+mide 47.Qxe5        A  takes a pawn
+mide 47...h5        P  pawn push
+mide 48.Qe8+        A  check
+mide 48...Kc7       D  escapes check
+mide 49.Qc8+        A  check
+mide 49...Kd6       D  escapes check
+mide 50.d8=Q+       A  promotes with check
+mide 50...Ke5       D  escapes check
+mide 51.Qcd7        P  quiet queen move
+mide 51...Ke4       A  king attacks the e3 pawn
+mide 52.Qh7+        A  check
+mide 52...Kf3       D  escapes check

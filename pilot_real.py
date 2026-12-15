@@ -37,9 +37,12 @@ def main():
     p.add_argument("--max-positions", type=int, default=1000)
     p.add_argument("--test-frac", type=float, default=0.0, help="fraction of games held out")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--goals", choices=["1ply", "search", "blend"], default="search",
-                   help="1ply: score the move itself; search: 4 goals scored by where the move leads; "
+    p.add_argument("--goals", choices=["1ply", "search", "blend"], default="1ply",
+                   help="1ply (default): score what the move does; search: older 2-ply version, "
+                        "goals scored by where the move leads; "
                         "blend: control, the same search with one averaged goal")
+    p.add_argument("--fit-prior", action="store_true",
+                   help="fit the goal prior (default: uniform, every goal equally likely a priori)")
     p.add_argument("--ply", type=int, default=2, help="search depth in half-moves (search/blend only)")
     p.add_argument("--lapse", type=float, default=0.05, help="fixed share of uniform 'unexplained move' probability")
     p.add_argument("--out", default="results/pilot_real.json")
@@ -86,7 +89,7 @@ def main():
         results[f"k={k}"] = {**metrics(logps[f"k={k}"], test), "beta": m["beta"],
                              "prior": dict(zip(names, np.exp(m["log_prior"]).round(3)))}
 
-    st = fit_sticky(fit)
+    st = fit_sticky(fit, fit_prior=args.fit_prior)
     logps["sticky"] = log_predict_sticky(test, st["beta"], st["log_prior"], st["h"])
     results["sticky"] = {**metrics(logps["sticky"], test), "beta": st["beta"], "h": st["h"],
                          "prior": dict(zip(names, np.exp(st["log_prior"]).round(3)))}

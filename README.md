@@ -8,17 +8,20 @@ than Stockfish-softmax? The design doc is the "9.66 Final Project" PDF.
 | Path | What it is |
 |---|---|
 | `chessgoals/data.py` | PGN → (last k own moves, position, move played) examples; time-control and clock filters |
-| `chessgoals/features.py` | python-chess move features + hand-set goal weights `W` (4 goals × 10 features), incl. net material via static exchange evaluation |
+| `chessgoals/features.py` | what a move does, as 9 python-chess features → 3 goals (attack, defend, position), all weights 1; candidate features for the study |
 | `chessgoals/engine.py` | Stockfish eval of every legal move (multipv, depth 10, mates capped at ±10), cached |
 | `chessgoals/model.py` | Bayesian goal inference, posterior predictive, Stockfish baseline, ML fitting, metrics, game-level bootstrap |
 | `chessgoals/memo_model.py` | the inference + prediction step in memo (`check_memo.py` verifies it matches numpy) |
-| `chessgoals/search.py` | goal search (option A): a move is scored by the position it leads to, opponent replies against your goal; `blend` = one-goal control |
+| `chessgoals/search.py` | older 2-ply goal search (a move scored by where it leads); kept for comparison, `--goals search` |
 | `chessgoals/simulate.py` | simulated goal-directed players with a known goal-switch rate |
 | `pilot_real.py` | end-to-end run on a PGN |
 | `pilot_synthetic.py` | recovery checks on simulated players (incl. goal confusion table) |
 | `pilot_controls.py` | checks the main test on simulated players: goal players (goals should win) vs no-goal blend players (goals should not) |
 | `compare_runs.py` | side-by-side table of `pilot_real` runs |
 | `check_features.py` | goal-score sanity checks (Qh5 position, how often goals can't separate moves) |
+| `labels/hand_labels.txt` | hand labels (attack/defend/position) for every modeled move of both pilot games |
+| `feature_study.py`, `feature_compare.py` | feature ablation against the hand labels (Round 5) |
+| `export_viewer.py`, `viewer/` | move-by-move viewer: board, goal belief, per-move evidence, model predictions |
 
 ## Setup
 
@@ -33,8 +36,9 @@ Stockfish: download from stockfishchess.org and set `STOCKFISH_PATH` (defaults t
 ```
 python pilot_synthetic.py                       # ~3.5 min
 python pilot_controls.py                        # ~3 min, main-test sanity check
-python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample (2-ply goal search by default)
-python pilot_real.py --goals blend             # one-goal control; --goals 1ply for the no-search version
+python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample (move-type goals, uniform goal prior)
+python pilot_real.py --goals search            # older 2-ply version for comparison
+python feature_study.py; python feature_compare.py   # feature ablation vs hand labels
 python pilot_real.py --pgn data/my_games.pgn --player <username> --test-frac 0.3
 python check_memo.py
 python check_features.py
@@ -54,9 +58,45 @@ python check_features.py
   Gives "% of moves where you don't consider the reply", a natural Q3 measure (should drop with Elo),
   and explains goal-directed blunders. Costs 2 fitted weights; needs a synthetic recovery check first,
   since depth and goal can explain the same moves. Background: Van Opheusden et al. (2023).
-  **For now the project uses 2-ply search only** (the default: `--goals search --ply 2`).
+  The project now scores what each move does (Round 5), so this would apply to the search version only.
 
 ## Pilot findings
+
+### Round 5 (Dec 14, 2026): goals = move types, chosen by ablation against hand labels
+
+The question the model should answer is "what kind of move is the player thinking of next"
+(attack, defend, or improve position), given their previous moves. To check whether the goals mean
+that, every modeled move of both pilot games (117) was hand-labeled (`labels/hand_labels.txt`,
+written before looking at model readings). Rules: attack = captures (incl. starting a trade),
+checks, new threats; defend = saving a threatened piece, recapturing, answering a check;
+position = development, castling, pawn moves, quiet improvement.
+
+- The 2-ply search scoring matched the labels on only **41%** of moves (chance ≈ 35%). Scoring by
+  where a move leads makes "saving a piece" good for every goal, so escapes read as attack.
+- Scoring what the move does matched 57% with the old features. Adding defend features
+  (recapture, safety gain) and then ablating (`feature_study.py`, `feature_compare.py`) gave
+  **9 features, all weight 1: 71% agreement** (your game 70%, Opera 74%).
+  - attack: check, captures (beyond recapturing), new threats
+  - defend: recapture (restoring material), safety gain (threatened material reduced)
+  - position: develop, castle, pawn push
+  - shared: net material lost (so blunders look bad to every goal)
+- Removing **mobility** was the big step (56% → 71%): it rises for almost any piece move, so it made
+  position a "generally good move" catch-all. Center, king zone and "defends" also hurt.
+  Every remaining feature costs agreement when removed.
+- Deciding on one game alone overfit (Opera agreement fell 74% → 57%), so cuts had to be harmless
+  on both games.
+- The goal prior is now **uniform** by default (fitted prior: `--fit-prior`). It cost 0.02 nats/move
+  and was mostly absorbing the catch-all.
+- With cleaner readings, **goals persist**: h = 0.34 on your game (~3 moves), 0.12 on Opera (~8),
+  versus 0.7–1.0 with the search scoring. Noisy readings had been hiding the streaks.
+- Simulated players still check out: h recovered (0.19 for true 0.2, 0.97 for 1.0), goals
+  recovered 87–99%, main test goals +0.55 for goal players and −0.24 for blend players.
+- **But prediction got worse.** In-sample, the goal model (2.55) now loses to the fixed blend (2.47)
+  and to k=0 with a fitted prior (2.48) on your game; Opera 2.95 vs blend 2.82. Move-type features
+  say what kind of move is coming but barely rank moves within a type (all pawn pushes look alike),
+  which the blend does better by mixing all features. Single-game numbers; h is unstable across
+  feature sets on one game.
+
 
 ### Round 4 (Dec 10, 2026): the main test and its controls
 

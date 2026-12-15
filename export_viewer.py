@@ -22,7 +22,7 @@ from chessgoals.engine import eval_positions
 from chessgoals.features import GOALS
 from chessgoals.model import (fit_baseline, fit_blend, fit_sticky, log_move_given_goal,
                               log_predict_baseline, log_predict_blend, log_predict_sticky, make_batch)
-from chessgoals.search import search_utilities
+from chessgoals.features import position_utilities
 
 
 def san(fen, uci):
@@ -36,16 +36,17 @@ def main():
     p.add_argument("--label", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--anonymize", action="store_true", help="replace player names with White/Black")
+    p.add_argument("--fit-prior", action="store_true", help="fit the goal prior instead of holding it uniform")
     args = p.parse_args()
 
     games = read_games(args.pgn)
     examples, _ = build_examples(games, time_control=None)
     fens = sorted({ex.fen for ex in examples} | {f for ex in examples for f, _ in ex.history})
-    utils = search_utilities(fens, ply=2, evaluator="goals")
+    utils = {f: position_utilities(f) for f in fens}
     evals = eval_positions({ex.fen: utils[ex.fen][0] for ex in examples})
     b = make_batch(examples, utils, evals)
 
-    st, bf, bl = fit_sticky(b), fit_blend(b), fit_baseline(b)
+    st, bf, bl = fit_sticky(b, fit_prior=args.fit_prior), fit_blend(b), fit_baseline(b)
     beta, log_prior, h = st["beta"], st["log_prior"], st["h"]
     preds = {"goals": log_predict_sticky(b, beta, log_prior, h),
              "blend": log_predict_blend(b, bf["beta"], bf["w"]),

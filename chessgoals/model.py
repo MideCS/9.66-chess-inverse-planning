@@ -168,17 +168,20 @@ def log_predict_sticky(b, beta, log_prior, h):
     return np.where(b.mask, logsumexp(post[:, :, None] + ll, axis=1), -np.inf)
 
 
-def fit_sticky(b):
-    """Fit beta, the goal prior and the switch rate h by maximum likelihood."""
+def fit_sticky(b, fit_prior=True):
+    """Fit beta, the goal prior and the switch rate h by maximum likelihood.
+    fit_prior=False holds the prior uniform (every goal equally likely a priori)."""
     G = b.U.shape[1]
-    def nll(theta):
-        beta, lp = _unpack(theta[:G])
-        h = 1 / (1 + np.exp(-theta[G]))
-        return -played_logp(log_predict_sticky(b, beta, lp, h), b).sum()
-    res = minimize(nll, np.zeros(G + 1), method="L-BFGS-B",
-                   bounds=[(-5, 5)] + [(-8, 8)] * (G - 1) + [(-9, 9)])
-    beta, lp = _unpack(res.x[:G])
-    return {"beta": beta, "log_prior": lp, "h": float(1 / (1 + np.exp(-res.x[G]))), "nll": res.fun}
+    def unpack(theta):
+        prior = theta[1:G] if fit_prior else np.zeros(G - 1)
+        beta, lp = _unpack(np.concatenate([[theta[0]], prior]))
+        return beta, lp, 1 / (1 + np.exp(-theta[-1]))
+    nll = lambda t: -played_logp(log_predict_sticky(b, *unpack(t)), b).sum()
+    n = (G if fit_prior else 1) + 1
+    res = minimize(nll, np.zeros(n), method="L-BFGS-B",
+                   bounds=[(-5, 5)] + [(-8, 8)] * (n - 2) + [(-9, 9)])
+    beta, lp, h = unpack(res.x)
+    return {"beta": beta, "log_prior": lp, "h": float(h), "nll": res.fun}
 
 
 # ---------- control: one fixed blend of the goals, nothing to infer ----------
