@@ -5,8 +5,9 @@ moves to maximize the goal's evaluation; the opponent picks theirs to minimize i
 defend against what you are after, and against losing material). Each goal searches
 separately. At 2 ply, a reply that leaves you a mate in one counts as a forced win.
 
-evaluator "goals": the 4 goals (attack, defend, develop, material).
-evaluator "blend": control with ONE goal, the average of the 4 evaluations, so there is
+evaluator "goals": the 3 goals (attack, defend, position). Every goal dislikes losing material;
+                   only attack values taking it.
+evaluator "blend": control with ONE goal, the average of the goal evaluations, so there is
                    nothing to infer. If "goals" beats "blend", inferring the goal matters.
 
 Scores are from the perspective of the player making the move ("us").
@@ -20,9 +21,11 @@ from pathlib import Path
 import chess
 import numpy as np
 
-from .features import CENTER, GOALS, VALUE, king_zone
+from .features import (CENTER, GOALS, VALUE, king_zone, mobility, passed_pawns,
+                       rooks_on_open_files, standardize)
 
 WIN = 30.0                   # forced mate (capped so it doesn't swamp the softmax)
+CHECK_W = 1.0                # attack's bonus for a move that gives check
 MATERIAL_W = 1.5 / 3         # shared material term per pawn, same as the 1-ply "loses" weight
 
 
@@ -49,71 +52,95 @@ def pressure(board, color):
     return sum(board.is_attacked_by(not color, sq) for sq in king_zone(board, color))
 
 
-def developed(board, color):
+def position_value(board, color):
+    """What `color`'s pieces can do later: development, castling, center, mobility,
+    rooks on open files, passed pawns. Each part is roughly in pawn-ish units."""
     back = 0 if color == chess.WHITE else 7
     minors = sum(1 for sq, p in board.piece_map().items() if p.color == color
                  and p.piece_type in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(sq) != back)
     k = board.king(color)
     castled = chess.square_rank(k) == back and chess.square_file(k) in (1, 2, 6)
     center = sum(len(board.attackers(color, sq)) for sq in CENTER)
-    return minors + castled + center / 2
+    return (minors + castled + center / 2 + mobility(board, color) / 5
+            + rooks_on_open_files(board, color) / 2 + passed_pawns(board, color))
 
 
-def evaluate(board, us):
-    """Each goal's evaluation of a quiet position (us to move), as an array in GOALS order."""
+def evaluate(board, us, base):
+    """Each goal's evaluation of a position, as an array in GOALS order.
+    `base` = (our material, their material) before the move being scored."""
     them = not us
-    mat = material(board, us) - material(board, them)
+    ours, theirs = material(board, us), material(board, them)
+    # Shared by every goal: nobody wants to lose material. Only attack values taking it.
+    lost = MATERIAL_W * min(0, ours - base[0])
+    taken = base[1] - theirs                    # what we captured on the way, trades included
     return np.array([
-        MATERIAL_W * mat + pressure(board, them) / 3,                        # attack
-        MATERIAL_W * mat - (en_prise(board, us) + pressure(board, us)) / 3,  # defend
-        MATERIAL_W * mat + developed(board, us),                             # develop
-        1.0 * mat + en_prise(board, them) / 3,                               # material
+        lost + MATERIAL_W * taken + en_prise(board, them) / 3,               # attack: take pieces (+ checks, mate)
+        lost - (en_prise(board, us) + pressure(board, us)) / 3,              # defend: pieces and king safe
+        lost + position_value(board, us) + pressure(board, them) / 3,        # position: chances for later
     ])
 
 
-def has_mate_in_one(board):
+def mate_in_one(board):
+    """A move that checkmates right away, or None."""
     for m in board.legal_moves:
         if board.gives_check(m):
             board.push(m)
             mate = board.is_checkmate()
             board.pop()
             if mate:
-                return True
-    return False
+                return m
+    return None
 
 
-def leaf(board, us, evaluator):
-    v = evaluate(board, us)
+ATTACK = GOALS.index("attack")
+
+
+def mate_value(board, us, evaluator, base):
+    """We have just checkmated. That is the ultimate attack, so only attack scores it as a win;
+    the other goals judge the final position by their usual measure. (If mate counted as a
+    win for every goal, a mating attack would be no evidence for attack at all.)"""
+    v = evaluate(board, us, base)
+    v[ATTACK] = WIN
     return v.mean(keepdims=True) if evaluator == "blend" else v
 
 
-def search(board, us, depth, evaluator, n):
+def leaf(board, us, evaluator, base):
+    v = evaluate(board, us, base)
+    return v.mean(keepdims=True) if evaluator == "blend" else v
+
+
+def search(board, us, depth, evaluator, n, base):
     """(n,) value of `board` for each goal, `depth` more half-moves of search."""
     if board.is_checkmate():
-        return np.full(n, -WIN if board.turn == us else WIN)
+        # Being mated is bad for every goal; delivering mate is a win for attack only.
+        return np.full(n, -WIN) if board.turn == us else mate_value(board, us, evaluator, base)
     if board.is_stalemate() or board.is_insufficient_material():
         return np.zeros(n)
     if depth == 0:
-        return leaf(board, us, evaluator)
+        return leaf(board, us, evaluator, base)
     moves = list(board.legal_moves)
     vals = []
     for m in moves:
         board.push(m)
-        vals.append(search(board, us, depth - 1, evaluator, n))
+        vals.append(search(board, us, depth - 1, evaluator, n, base))
         board.pop()
     vals = np.array(vals)
     if board.turn == us:
         return vals.max(axis=0)
     if depth == 1:
         # Opponent to move, our reply is next: a reply that leaves us a mate in one is a
-        # forced win. Only check replies that could be the worst for some goal.
+        # forced mate, scored like delivering mate. Only check replies that could be the
+        # worst for some goal (the mate value is never lower than the leaf for attack).
         worst = vals.min(axis=0)
         for i in np.argsort(vals.min(axis=1)):
             if not (vals[i] <= worst + 1e-9).any():
                 continue
             board.push(moves[i])
-            if has_mate_in_one(board):
-                vals[i] = WIN
+            m = mate_in_one(board)
+            if m is not None:
+                board.push(m)
+                vals[i] = mate_value(board, us, evaluator, base)
+                board.pop()
             board.pop()
             worst = vals.min(axis=0)
         return worst
@@ -125,11 +152,16 @@ def position_utilities(fen, ply=2, evaluator="goals"):
     board = chess.Board(fen)
     us, n = board.turn, (1 if evaluator == "blend" else len(GOALS))
     moves = sorted(board.legal_moves, key=lambda m: m.uci())
+    base = (material(board, us), material(board, not us))
     cols = []
     for m in moves:
+        check = board.gives_check(m)
         board.push(m)
-        cols.append(search(board, us, ply - 1, evaluator, n))
+        v = search(board, us, ply - 1, evaluator, n, base).astype(float)
         board.pop()
+        if check:   # a check is a threat to take the king
+            v[0 if evaluator == "blend" else ATTACK] += CHECK_W / (len(GOALS) if evaluator == "blend" else 1)
+        cols.append(v)
     U = np.stack(cols, axis=1)
     U = U - U.max(axis=1, keepdims=True)        # softmax only sees differences within a position
     return [m.uci() for m in moves], U
@@ -150,4 +182,5 @@ def search_utilities(fens, ply=2, evaluator="goals", workers=None):
                     print(f"  search: {i + 1}/{len(todo)} positions")
         cache_path.parent.mkdir(exist_ok=True, parents=True)
         cache_path.write_text(json.dumps(cache))
-    return {f: (cache[f][0], np.array(cache[f][1])) for f in fens}
+    # Raw scores are cached; each goal is rescaled per position when loaded.
+    return {f: (cache[f][0], standardize(np.array(cache[f][1]))) for f in fens}

@@ -20,7 +20,7 @@ from chessgoals.model import (bootstrap_diff, fit_blend, fit_sticky, log_predict
 from chessgoals.simulate import simulate_games
 
 BETA_TRUE = 4.0
-MIX = np.array([0.35, 0.20, 0.25, 0.20])     # goal prior for goal players, weights for blend players
+MIX = np.array([0.40, 0.25, 0.35])     # goal prior for goal players, weights for blend players
 N_GAMES = 40
 
 conditions = {

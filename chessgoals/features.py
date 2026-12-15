@@ -10,23 +10,25 @@ VALUE = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5,
          chess.QUEEN: 9, chess.KING: 100}   # king "value" only matters for exchanges
 CENTER = chess.SquareSet([chess.D4, chess.E4, chess.D5, chess.E5])
 
-FEATURES = ["check", "king_zone", "threats", "gains", "loses",
-            "develop", "castle", "center", "defends", "king_safety"]
+FEATURES = ["check", "king_zone", "threats", "captures", "loses",
+            "develop", "castle", "center", "defends", "king_safety",
+            "mobility", "open_file", "passed"]
 
 # Rough scales so the features are comparable (Methodology step 2: "normalize").
-SCALE = np.array([1, 3, 3, 3, 3, 1, 1, 2, 3, 3], dtype=float)
+SCALE = np.array([1, 3, 3, 3, 3, 1, 1, 2, 3, 3, 5, 1, 1], dtype=float)
 
-GOALS = ["attack", "defend", "develop", "material"]
+# attack: go after the king and loose pieces (now); defend: protect pieces and king (now);
+# position: improve what your pieces can do later (activity, center, development, structure).
+GOALS = ["attack", "defend", "position"]
 
 # Hand-set goal weights: one row per goal, one column per feature.
-# Every goal shares the same strong penalty for losing material ("loses" <= 0),
-# so no goal prefers a blunder; they differ in what else they reward.
-#                check kzone thrt gains loses dev  castle cntr defs ksafe
+# Nobody wants to lose material, so every goal shares the "loses" penalty. Only attack values
+# taking pieces ("captures", trades included); goals differ in what else they reward.
+#                check kzone thrt capt  loses dev  castle cntr defs ksafe mob  open pass
 W = np.array([
-    [1.0,  1.0,  0.0, 0.0,  1.5,  0.0, 0.0,  0.0, 0.0, 0.0],   # attack: go after the king
-    [0.0,  0.0,  0.0, 0.0,  1.5,  0.0, 0.5,  0.0, 1.0, 1.0],   # defend: protect pieces and king
-    [0.0,  0.0,  0.0, 0.0,  1.5,  1.0, 1.0,  0.5, 0.0, 0.0],   # develop: pieces out, castle, center
-    [0.0,  0.0,  1.0, 1.5,  1.5,  0.0, 0.0,  0.0, 0.0, 0.0],   # material: win pieces and pawns
+    [1.0,  0.0,  1.0, 1.5,  1.5,  0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0],  # attack: checks, captures, threats
+    [0.0,  0.0,  0.0, 0.0,  1.5,  0.0, 0.5,  0.0, 1.0, 1.0,  0.0, 0.0, 0.0],  # defend: protect pieces and king
+    [0.0,  1.0,  0.0, 0.0,  1.5,  1.0, 1.0,  0.5, 0.0, 0.0,  1.0, 0.5, 1.0],  # position: activity, king pressure
 ])
 
 
@@ -41,6 +43,13 @@ def exchange_value(board, sq):
     after = board.copy(stack=False)
     after.push(chess.Move(cheapest, sq))
     return max(0, VALUE[target.piece_type] - exchange_value(after, sq))
+
+
+def captured_value(board, move):
+    """Value of the piece the move takes (even if it is taken back), plus any promotion."""
+    captured = board.piece_at(move.to_square)
+    gained = 1 if board.is_en_passant(move) else (VALUE[captured.piece_type] if captured else 0)
+    return gained + (VALUE[move.promotion] - 1 if move.promotion else 0)
 
 
 def net_material(board, move):
@@ -63,6 +72,41 @@ def lost_on_arrival(board, move):
 def king_zone(board, color):
     k = board.king(color)
     return chess.SquareSet(chess.BB_KING_ATTACKS[k]) | chess.SquareSet.from_square(k)
+
+
+def mobility(board, color):
+    """Squares `color`'s knights, bishops, rooks and queens reach (empty or enemy-occupied)."""
+    own = board.occupied_co[color]
+    return sum(len(board.attacks(sq) & ~chess.SquareSet(own))
+               for sq, p in board.piece_map().items()
+               if p.color == color and p.piece_type not in (chess.PAWN, chess.KING))
+
+
+def file_status(board, color, file):
+    """1 if no pawns on the file (open), 0.5 if only enemy pawns (half-open), else 0."""
+    mask = chess.BB_FILES[file]
+    ours = board.pieces_mask(chess.PAWN, color) & mask
+    theirs = board.pieces_mask(chess.PAWN, not color) & mask
+    return 0.0 if ours else (0.5 if theirs else 1.0)
+
+
+def rooks_on_open_files(board, color):
+    return sum(file_status(board, color, chess.square_file(sq)) for sq in board.pieces(chess.ROOK, color))
+
+
+def pawn_passed(board, color, sq):
+    """How far a passed pawn has advanced (0 = start, 1 = about to promote); 0 if not passed."""
+    f, r = chess.square_file(sq), chess.square_rank(sq)
+    ahead = range(r + 1, 8) if color == chess.WHITE else range(0, r)
+    for ef in (f - 1, f, f + 1):
+        if 0 <= ef < 8 and any(board.piece_at(chess.square(ef, er)) == chess.Piece(chess.PAWN, not color)
+                               for er in ahead):
+            return 0.0
+    return ((r - 1) if color == chess.WHITE else (6 - r)) / 5
+
+
+def passed_pawns(board, color):
+    return sum(pawn_passed(board, color, sq) for sq in board.pieces(chess.PAWN, color))
 
 
 def enemy_pressure_on_king(board, color):
@@ -96,12 +140,15 @@ def move_features(board, move):
                   if (p := after.piece_at(sq)) and p.color == us and p.piece_type != chess.KING
                   and after.is_attacked_by(them, sq))
     king_safety = enemy_pressure_on_king(board, us) - enemy_pressure_on_king(after, us)
+    open_file = (piece.piece_type == chess.ROOK and not castle
+                 and file_status(after, us, chess.square_file(dest)) > file_status(board, us, chess.square_file(move.from_square)))
+    passed = (pawn_passed(after, us, move.to_square) if piece.piece_type == chess.PAWN and not move.promotion else 0.0)
 
     return np.array([
         board.gives_check(move),
         len(hits & king_zone(after, them)),
         threats,
-        max(net, 0),
+        captured_value(board, move),
         min(net, 0),
         piece.piece_type in (chess.KNIGHT, chess.BISHOP)
             and chess.square_rank(move.from_square) == back_rank,
@@ -109,6 +156,9 @@ def move_features(board, move):
         len(hits & CENTER) + (dest in CENTER),
         defends,
         king_safety,
+        mobility(after, us) - mobility(board, us),
+        open_file * file_status(after, us, chess.square_file(dest)),
+        passed,
     ], dtype=float)
 
 
@@ -125,7 +175,15 @@ def goal_utilities(F):
     return W @ F.T
 
 
+def standardize(U):
+    """Rescale each goal's scores within a position to mean 0, spread 1 across the legal moves,
+    so no goal gets sharper predictions (and more credit) just because its scale is wider.
+    A goal that scores every move the same stays all zeros."""
+    sd = U.std(axis=1, keepdims=True)
+    return np.where(sd > 1e-9, (U - U.mean(axis=1, keepdims=True)) / np.where(sd > 1e-9, sd, 1), 0.0)
+
+
 def position_utilities(fen):
     """1-ply goal scores: all legal moves (sorted UCI) and their (n_goals, n_moves) utilities."""
     moves, F = position_features(fen)
-    return moves, goal_utilities(F)
+    return moves, standardize(goal_utilities(F))

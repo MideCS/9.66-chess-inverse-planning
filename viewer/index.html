@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess intent viewer</title>
+<meta name="claude:search" content="A move-by-move chess game viewer that shows the board, the move played, and a Bayesian model's belief about what the player was trying to do: attack, defend or improve their position. Step through moves to see how each previous move shifted the belief, and compare the goal model's predictions with a fixed blend and Stockfish. Like a chess analysis board with an intent-inference panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#14120f);--ink:light-dark(#17140f,#efe9df);--mute:light-dark(#6b645a,#a39a8c);
+  --line:light-dark(#e6e1d9,#2c2822);--panel:light-dark(#f6f3ee,#1d1a16);
+  --sq-l:#ecd8b6;--sq-d:#ae7c52;--frame:light-dark(#3a2a1c,#0b0906);
+  --attack:#d7263d;--defend:#1f6feb;--develop:#2a9d4b;--position:#2a9d4b;--material:#d99a00;
+  --played:#ff5a1f;--pred:#1f6feb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1240px;margin:0 auto}
+header{padding-top:24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:600 clamp(30px,4vw,44px)/1.05 Literata,Georgia,serif;margin:0}
+h2{font:600 18px/1.2 Literata,Georgia,serif;margin:0 0 10px}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pred);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding-top:20px;padding-bottom:12px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.boardwrap{background:var(--frame);padding:clamp(8px,1.4vw,14px);border-radius:14px;box-shadow:0 18px 40px -22px rgba(0,0,0,.55)}
+svg#board{display:block;width:100%;height:auto;border-radius:4px}
+.ctrl{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.ctrl input[type=range]{flex:1 1 160px;accent-color:var(--played);height:44px}
+.ctrl label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);min-height:44px;cursor:pointer}
+.ctrl input[type=checkbox]{width:20px;height:20px;accent-color:var(--played)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.movehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.movehead b{font:600 clamp(28px,3.4vw,38px)/1.05 Literata,Georgia,serif}
+.tag{font-size:14px;padding:2px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mute)}
+.tag.off{color:var(--played);border-color:var(--played)}
+section{margin-top:22px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:88px minmax(0,1fr) 46px;align-items:center;gap:10px;font-size:15px}
+.bar .track{height:14px;background:var(--panel);border-radius:7px;overflow:hidden}
+.bar .fill{height:100%;border-radius:7px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.steps{display:grid;gap:6px}
+.step{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid transparent;background:none;text-align:left;min-height:44px;width:100%}
+.step:hover,.step[aria-pressed=true]{border-color:var(--line);background:var(--panel)}
+.step[aria-pressed=true]{color:inherit}
+.step .san{font-weight:600}
+.mini{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--panel)}
+.colhead{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:13px;color:var(--mute);padding:0 8px}
+.preds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.preds{grid-template-columns:minmax(0,1fr)}}
+.pcol{background:var(--panel);border-radius:12px;padding:12px}
+.pcol h3{margin:0 0 4px;font:600 15px/1.2 Inter,sans-serif}
+.pcol .pp{font-size:13px;color:var(--mute);margin-bottom:8px}
+.pcol ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.pcol li{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:6px;align-items:center;font-size:14px;position:relative;padding:2px 6px;border-radius:6px;overflow:hidden}
+.pcol li span{position:relative;z-index:1;font-variant-numeric:tabular-nums}
+.pcol li .p{text-align:right;color:var(--mute)}
+.pcol li .w{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--pred) 18%,transparent);z-index:0}
+.pcol li.hit{outline:2px solid var(--played)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+footer{padding-top:8px;padding-bottom:36px}
+.strip{display:grid;gap:10px}
+.stitle{margin:8px 0 0;font:600 14px/1.2 Inter,sans-serif;color:var(--mute)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.cells{display:flex;gap:2px;height:46px}
+.cells button{flex:1 1 0;min-height:0;padding:0;border:0;border-radius:3px;display:flex;flex-direction:column;overflow:hidden;background:var(--panel);position:relative}
+.cells button span{display:block;width:100%}
+.cells button[aria-current=true]{outline:3px solid var(--ink);outline-offset:1px;z-index:1}
+.cells button.off::after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+#status{color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .25s ease}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>What was the player trying to do?</h1>
+    <p class="sub" id="sub">Loading game…</p>
+  </div>
+  <div class="tabs" role="group" aria-label="Game">
+    <button id="g-mide" aria-pressed="true">Your game</button>
+    <button id="g-opera" aria-pressed="false">Opera Game</button>
+  </div>
+</header>
+
+<main>
+  <div>
+    <div class="boardwrap"><svg id="board" viewBox="0 0 800 800" role="img" aria-label="Chess board"></svg></div>
+    <div class="ctrl">
+      <button id="prev" aria-label="Previous move">◀</button>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Move">
+      <button id="next" aria-label="Next move">▶</button>
+      <button id="flip">Flip</button>
+    </div>
+    <div class="ctrl">
+      <label><input type="checkbox" id="offonly"> Only moves that weren't Stockfish's choice</label>
+    </div>
+    <div class="legend"><span><i style="background:var(--played)"></i>Move played</span><span><i style="background:var(--pred)"></i>Goal model's top guess</span></div>
+  </div>
+
+  <div>
+    <div class="movehead"><b id="mv">—</b><span id="who" class="tag"></span><span id="eng" class="tag"></span></div>
+    <p class="note" id="evalnote"></p>
+
+    <section>
+      <h2>What the earlier moves suggest the player wants</h2>
+      <div class="bars" id="belief"></div>
+      <p class="note">This is the belief going into the move shown, built from the player's earlier moves (below) and then allowed to switch with probability h. The move shown is not part of it yet; it counts as evidence for the next move.</p>
+    </section>
+
+    <section>
+      <h2>How the earlier moves shaped it</h2>
+      <div class="colhead"><span>Move</span><span>Evidence from that move</span><span>Belief after it</span></div>
+      <div class="steps" id="steps"></div>
+      <p class="note">Each earlier move is evidence, like an example in the number game: a move that stands out under one goal shifts belief toward it. Click a move to see its position.</p>
+    </section>
+
+    <section>
+      <h2>What each model predicted</h2>
+      <div class="preds" id="preds"></div>
+      <p class="note">Outlined = the move actually played. "Gave it" = the probability that model put on the played move.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <h2>Goal belief across the game</h2>
+  <div class="strip" id="strip"></div>
+  <div class="key" id="key"></div>
+  <p class="note">One column per move (after each side's first 5). Dots mark moves that weren't Stockfish's choice. Click a column to jump there. <span id="status"></span></p>
+</footer>
+
+<script>
+{
+const FILES = {mide: "mide.json", opera: "opera.json"};
+const GCOL = {attack: "var(--attack)", defend: "var(--defend)", develop: "var(--develop)", position: "var(--position)", material: "var(--material)"};
+const GLAB = {attack: "Attack", defend: "Defend", develop: "Develop", position: "Position", material: "Material"};
+const PIECE = {k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"};
+const cache = {};
+let data = null, idx = 0, view = -1, flipped = false, offOnly = false, game = "mide";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pct = x => Math.round(x * 100) + "%";
+
+function parseFen(fen) {
+  const rows = fen.split(" ")[0].split("/"), sq = {};
+  rows.forEach((r, ri) => { let f = 0; for (const ch of r) { if (/\d/.test(ch)) f += +ch; else { sq["abcdefgh"[f] + (8 - ri)] = ch; f++; } } });
+  return sq;
+}
+function xy(s) {
+  let f = s.charCodeAt(0) - 97, r = +s[1] - 1;
+  if (flipped) { f = 7 - f; r = 7 - r; }
+  return [f * 100 + 50, (7 - r) * 100 + 50];
+}
+function arrow(uci, color, dash) {
+  if (!uci) return "";
+  const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const ex = x2 - ux * 30, ey = y2 - uy * 30, h = 26;
+  const pts = [[x2 - ux * 8, y2 - uy * 8], [ex - uy * h, ey + ux * h], [ex + uy * h, ey - ux * h]].map(p => p.join(",")).join(" ");
+  return `<line x1="${x1 + ux * 18}" y1="${y1 + uy * 18}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width="16" stroke-linecap="round" opacity=".85" ${dash ? 'stroke-dasharray="26 18"' : ""}/>` +
+         `<polygon points="${pts}" fill="${color}" opacity=".85"/>`;
+}
+function drawBoard(fen, played, pred) {
+  const sq = parseFen(fen);
+  let s = "";
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const light = (r + f) % 2 === 0;
+    s += `<rect x="${f * 100}" y="${r * 100}" width="100" height="100" fill="var(${light ? "--sq-l" : "--sq-d"})"/>`;
+  }
+  const hl = u => u ? [u.slice(0, 2), u.slice(2, 4)].map(q => { const [x, y] = xy(q); return `<rect x="${x - 50}" y="${y - 50}" width="100" height="100" fill="var(--played)" opacity=".28"/>`; }).join("") : "";
+  s += hl(played);
+  for (let i = 0; i < 8; i++) {
+    const file = "abcdefgh"[flipped ? 7 - i : i], rank = flipped ? i + 1 : 8 - i;
+    s += `<text x="${i * 100 + 92}" y="794" font-size="17" text-anchor="end" fill="${(i + 7) % 2 ? "var(--sq-l)" : "var(--sq-d)"}" font-family="Inter,sans-serif" font-weight="600">${file}</text>`;
+    s += `<text x="6" y="${i * 100 + 20}" font-size="17" fill="${i % 2 ? "var(--sq-l)" : "var(--sq-d)"}" font-family="Inter,sans-serif" font-weight="600">${rank}</text>`;
+  }
+  for (const [q, p] of Object.entries(sq)) {
+    const [x, y] = xy(q), white = p === p.toUpperCase();
+    s += `<text x="${x}" y="${y + 30}" font-size="86" text-anchor="middle" fill="${white ? "#fffdf8" : "#1b1712"}" stroke="${white ? "#1b1712" : "#f3e6cf"}" stroke-width="${white ? 2.6 : 1.2}" paint-order="stroke" font-family="'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',serif">${PIECE[p.toLowerCase()]}︎</text>`;
+  }
+  s += arrow(pred, "var(--pred)", true) + arrow(played, "var(--played)", false);
+  $("board").innerHTML = s;
+}
+function bars(el, vals) {
+  el.innerHTML = data.goals.map((g, i) =>
+    `<div class="bar"><span>${GLAB[g]}</span><div class="track"><div class="fill" style="width:${pct(vals[i])};background:${GCOL[g]}"></div></div><span class="v">${pct(vals[i])}</span></div>`).join("");
+}
+const mini = v => `<div class="mini">${data.goals.map((g, i) => `<span style="width:${(v[i] * 100).toFixed(1)}%;background:${GCOL[g]}"></span>`).join("")}</div>`;
+
+function visible() { return data.moves.map((m, i) => i).filter(i => !offOnly || !data.moves[i].engine_choice); }
+
+function render() {
+  const m = data.moves[idx];
+  const name = data.players[m.color];
+  $("mv").textContent = `${m.move_number}. ${m.color === "black" ? "… " : ""}${m.played.san}`;
+  $("who").textContent = `${name} (${m.color === "white" ? "White" : "Black"}) to move`;
+  $("eng").textContent = m.engine_choice ? "Stockfish's choice" : "Not Stockfish's choice";
+  $("eng").className = "tag" + (m.engine_choice ? "" : " off");
+  const loss = (m.eval_best - m.eval_played);
+  $("evalnote").textContent = m.engine_choice ? `Engine eval ${m.eval_played > 0 ? "+" : ""}${m.eval_played} for the player.` :
+    `Engine eval ${m.eval_played > 0 ? "+" : ""}${m.eval_played}; best was ${m.eval_best > 0 ? "+" : ""}${m.eval_best} (gave up ${loss.toFixed(1)} pawns).`;
+  bars($("belief"), m.belief_now);
+
+  $("steps").innerHTML = m.history.map((h, j) =>
+    `<button class="step" id="st-${j}" aria-pressed="${view === j}"><span class="san">${esc(h.san)}</span>${mini(h.evidence)}${mini(h.belief)}</button>`).join("");
+  m.history.forEach((h, j) => $("st-" + j).onclick = () => { view = view === j ? -1 : j; render(); });
+
+  const P = [["goals", "Goal model"], ["blend", "Fixed blend"], ["stockfish", "Stockfish"]];
+  $("preds").innerHTML = P.map(([k, lab]) => {
+    const top = m.top[k], mx = top[0].p;
+    return `<div class="pcol"><h3>${lab}</h3><div class="pp">Gave it ${pct(m.p_played[k])}</div><ol>${top.map(t =>
+      `<li class="${t.uci === m.played.uci ? "hit" : ""}"><i class="w" style="width:${(t.p / mx * 100).toFixed(0)}%"></i><span>${esc(t.san)}</span><span class="p">${pct(t.p)}</span></li>`).join("")}</ol></div>`;
+  }).join("");
+
+  if (view >= 0) {
+    const h = m.history[view];
+    drawBoard(h.fen, h.uci, null);
+  } else {
+    drawBoard(m.fen, m.played.uci, m.top.goals[0].uci);
+  }
+  const vis = visible(), pos = vis.indexOf(idx);
+  $("slider").max = vis.length - 1; $("slider").value = Math.max(0, pos);
+  document.querySelectorAll(".cells button").forEach(b => b.setAttribute("aria-current", +b.dataset.i === idx));
+}
+
+function strip() {
+  const kinds = [["belief_now", "Belief going into the move"], ["evidence_now", "What the move itself says"]];
+  const rows = kinds.filter(([k]) => data.moves[0][k]).map(([k, title]) => `<h3 class="stitle">${title}</h3>` + ["white", "black"].map(c => {
+    const items = data.moves.map((m, i) => [m, i]).filter(([m]) => m.color === c);
+    return `<div class="row"><span>${c === "white" ? "White" : "Black"}</span><div class="cells">${items.map(([m, i]) =>
+      `<button data-i="${i}" class="${m.engine_choice ? "" : "off"}" aria-label="Move ${m.move_number} ${esc(m.played.san)}">${[...data.goals].reverse().map(g =>
+        `<span style="height:${(m[k][data.goals.indexOf(g)] * 100).toFixed(1)}%;background:${GCOL[g]}"></span>`).join("")}</button>`).join("")}</div></div>`;
+  }).join("")).join("");
+  $("strip").innerHTML = rows;
+  document.querySelectorAll(".cells button").forEach(b => b.onclick = () => { idx = +b.dataset.i; view = -1; render(); });
+  $("key").innerHTML = data.goals.map(g => `<span><i style="background:${GCOL[g]}"></i>${GLAB[g]}</span>`).join("");
+  const f = data.fitted;
+  $("status").textContent = `Fitted on this game: switch rate h = ${f.h} (goals last about ${f.h > 0.01 ? (1 / f.h).toFixed(1) : "∞"} moves), β = ${f.beta}.`;
+}
+
+async function load(g) {
+  game = g;
+  $("g-mide").setAttribute("aria-pressed", g === "mide");
+  $("g-opera").setAttribute("aria-pressed", g === "opera");
+  $("sub").textContent = "Loading game…";
+  try {
+    if (!cache[g]) { const r = await fetch(FILES[g]); cache[g] = await r.json(); }
+  } catch (e) { $("sub").textContent = "Couldn't load the game data."; return; }
+  data = cache[g]; idx = 0; view = -1;
+  if (offOnly && !visible().length) offOnly = $("offonly").checked = false;
+  const vis = visible(); idx = vis[0] ?? 0;
+  $("sub").textContent = `${data.label} · result ${data.result} · ${data.moves.length} moves modeled · fitted on this game alone`;
+  strip(); render();
+}
+function step(d) {
+  const vis = visible(), pos = vis.indexOf(idx), n = Math.min(vis.length - 1, Math.max(0, (pos < 0 ? 0 : pos) + d));
+  idx = vis[n]; view = -1; render();
+}
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("slider").oninput = e => { idx = visible()[+e.target.value]; view = -1; render(); };
+$("flip").onclick = () => { flipped = !flipped; render(); };
+$("offonly").onchange = e => { offOnly = e.target.checked; if (!visible().includes(idx)) idx = visible()[0] ?? idx; render(); };
+$("g-mide").onclick = () => load("mide");
+$("g-opera").onclick = () => load("opera");
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "range") return;
+  if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
+});
+load("mide");
+}
+</script>
+</body>
+</html>

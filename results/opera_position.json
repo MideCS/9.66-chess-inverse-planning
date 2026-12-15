@@ -1,0 +1,499 @@
+{
+  "args": {
+    "pgn": "data/opera_game.pgn",
+    "player": null,
+    "skip": 5,
+    "kmax": 5,
+    "depth": 10,
+    "min_clock": null,
+    "max_positions": 1000,
+    "test_frac": 0.0,
+    "seed": 0,
+    "goals": "search",
+    "ply": 2,
+    "lapse": 0.05,
+    "out": "results/opera_position.json"
+  },
+  "results": {
+    "uniform": {
+      "nll": 3.238995689311515,
+      "top1": 0.08857797374745602,
+      "top3": 0.17877739950323762,
+      "n": 23,
+      "off_engine": {
+        "nll": 3.399807222111993,
+        "top1": 0.0351744017819668,
+        "top3": 0.10552320534590037,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 3.1356168467969234,
+        "top1": 0.12290884143955626,
+        "top3": 0.22586938146152588,
+        "n": 14
+      }
+    },
+    "stockfish": {
+      "nll": 1.4848043309199266,
+      "top1": 0.6086956521739131,
+      "top3": 0.782608695652174,
+      "n": 23,
+      "beta": 1.2437493794926313,
+      "off_engine": {
+        "nll": 3.085614391644925,
+        "top1": 0.0,
+        "top3": 0.4444444444444444,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 0.4557121490252844,
+        "top1": 1.0,
+        "top3": 1.0,
+        "n": 14
+      }
+    },
+    "k=0": {
+      "nll": 2.3835497895097135,
+      "top1": 0.4782608695652174,
+      "top3": 0.6521739130434783,
+      "n": 23,
+      "beta": 2.6401758189315627,
+      "prior": {
+        "attack": 0.741,
+        "defend": 0.0,
+        "position": 0.259
+      },
+      "off_engine": {
+        "nll": 2.914758766923404,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.042058304029484,
+        "top1": 0.5714285714285714,
+        "top3": 0.7142857142857143,
+        "n": 14
+      }
+    },
+    "k=1": {
+      "nll": 2.4478069333705683,
+      "top1": 0.43478260869565216,
+      "top3": 0.6521739130434783,
+      "n": 23,
+      "beta": 1.9928834001983966,
+      "prior": {
+        "attack": 0.923,
+        "defend": 0.0,
+        "position": 0.077
+      },
+      "off_engine": {
+        "nll": 2.9374101563102286,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.13306200433793,
+        "top1": 0.5,
+        "top3": 0.7142857142857143,
+        "n": 14
+      }
+    },
+    "k=2": {
+      "nll": 2.4629408500746512,
+      "top1": 0.391304347826087,
+      "top3": 0.6086956521739131,
+      "n": 23,
+      "beta": 1.7868412783134362,
+      "prior": {
+        "attack": 0.999,
+        "defend": 0.0,
+        "position": 0.0
+      },
+      "off_engine": {
+        "nll": 2.9428381970660946,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.154435412723008,
+        "top1": 0.42857142857142855,
+        "top3": 0.6428571428571429,
+        "n": 14
+      }
+    },
+    "k=3": {
+      "nll": 2.3909243819404438,
+      "top1": 0.43478260869565216,
+      "top3": 0.6521739130434783,
+      "n": 23,
+      "beta": 2.121738140308877,
+      "prior": {
+        "attack": 0.52,
+        "defend": 0.0,
+        "position": 0.48
+      },
+      "off_engine": {
+        "nll": 2.8016743916167544,
+        "top1": 0.2222222222222222,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.1268708042913866,
+        "top1": 0.5714285714285714,
+        "top3": 0.7142857142857143,
+        "n": 14
+      }
+    },
+    "k=4": {
+      "nll": 2.451466021149401,
+      "top1": 0.43478260869565216,
+      "top3": 0.6521739130434783,
+      "n": 23,
+      "beta": 1.891999593032574,
+      "prior": {
+        "attack": 0.928,
+        "defend": 0.0,
+        "position": 0.072
+      },
+      "off_engine": {
+        "nll": 2.9409605173529476,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.1367909878756928,
+        "top1": 0.5,
+        "top3": 0.7142857142857143,
+        "n": 14
+      }
+    },
+    "k=5": {
+      "nll": 2.462877126352314,
+      "top1": 0.391304347826087,
+      "top3": 0.6521739130434783,
+      "n": 23,
+      "beta": 1.7856413974212553,
+      "prior": {
+        "attack": 0.999,
+        "defend": 0.0,
+        "position": 0.0
+      },
+      "off_engine": {
+        "nll": 2.9426163909467804,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.154473313398729,
+        "top1": 0.42857142857142855,
+        "top3": 0.7142857142857143,
+        "n": 14
+      }
+    },
+    "sticky": {
+      "nll": 2.3835526013332573,
+      "top1": 0.4782608695652174,
+      "top3": 0.6521739130434783,
+      "n": 23,
+      "beta": 2.6401839165414542,
+      "h": 0.9998766054240137,
+      "prior": {
+        "attack": 0.741,
+        "defend": 0.0,
+        "position": 0.259
+      },
+      "off_engine": {
+        "nll": 2.9147617629296225,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.04206099744988,
+        "top1": 0.5714285714285714,
+        "top3": 0.7142857142857143,
+        "n": 14
+      }
+    },
+    "blend-fit": {
+      "nll": 2.37626859723197,
+      "top1": 0.43478260869565216,
+      "top3": 0.6086956521739131,
+      "n": 23,
+      "beta": 2.2131969619286345,
+      "w": {
+        "attack": 0.672,
+        "defend": 0.166,
+        "position": 0.163
+      },
+      "off_engine": {
+        "nll": 2.84896844214158,
+        "top1": 0.3333333333333333,
+        "top3": 0.5555555555555556,
+        "n": 9
+      },
+      "on_engine": {
+        "nll": 2.0723901255043637,
+        "top1": 0.5,
+        "top3": 0.6428571428571429,
+        "n": 14
+      }
+    },
+    "main_test": {
+      "all moves": {
+        "gain": -0.007284004101287238,
+        "ci": [
+          NaN,
+          NaN
+        ],
+        "n": 23
+      },
+      "off-engine moves": {
+        "gain": -0.06579332078804269,
+        "ci": [
+          NaN,
+          NaN
+        ],
+        "n": 9
+      }
+    }
+  },
+  "moves": [
+    {
+      "color": "white",
+      "move_no": 6,
+      "played": "Bc4",
+      "stockfish": "Qb3",
+      "k=0": "Bb5+",
+      "sticky": "Bb5+",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 7,
+      "played": "Qb3",
+      "stockfish": "Qb3",
+      "k=0": "Nc3",
+      "sticky": "Nc3",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 8,
+      "played": "Nc3",
+      "stockfish": "Qxb7",
+      "k=0": "Qxb7",
+      "sticky": "Qxb7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 9,
+      "played": "Bg5",
+      "stockfish": "Bg5",
+      "k=0": "Be3",
+      "sticky": "Be3",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 10,
+      "played": "Nxb5",
+      "stockfish": "Nxb5",
+      "k=0": "Bxf6",
+      "sticky": "Bxf6",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 11,
+      "played": "Bxb5+",
+      "stockfish": "Bxb5+",
+      "k=0": "Bd5",
+      "sticky": "Bd5",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 12,
+      "played": "O-O-O",
+      "stockfish": "O-O-O",
+      "k=0": "O-O-O",
+      "sticky": "O-O-O",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 13,
+      "played": "Rxd7",
+      "stockfish": "Rxd7",
+      "k=0": "Rxd7",
+      "sticky": "Rxd7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 14,
+      "played": "Rd1",
+      "stockfish": "Rd1",
+      "k=0": "Rd1",
+      "sticky": "Rd1",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 15,
+      "played": "Bxd7+",
+      "stockfish": "Bxf6",
+      "k=0": "Bxd7+",
+      "sticky": "Bxd7+",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 16,
+      "played": "Qb8+",
+      "stockfish": "Qb8+",
+      "k=0": "Qb8+",
+      "sticky": "Qb8+",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "white",
+      "move_no": 17,
+      "played": "Rd8#",
+      "stockfish": "Rd8#",
+      "k=0": "Rd8#",
+      "sticky": "Rd8#",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 6,
+      "played": "Nf6",
+      "stockfish": "Qf6",
+      "k=0": "Bb4+",
+      "sticky": "Bb4+",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 7,
+      "played": "Qe7",
+      "stockfish": "Qe7",
+      "k=0": "Nxe4",
+      "sticky": "Nxe4",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 8,
+      "played": "c6",
+      "stockfish": "c6",
+      "k=0": "Qd7",
+      "sticky": "Qd7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 9,
+      "played": "b5",
+      "stockfish": "Na6",
+      "k=0": "Qd7",
+      "sticky": "Qd7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 10,
+      "played": "cxb5",
+      "stockfish": "Qb4+",
+      "k=0": "cxb5",
+      "sticky": "cxb5",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 11,
+      "played": "Nbd7",
+      "stockfish": "Nbd7",
+      "k=0": "Nbd7",
+      "sticky": "Nbd7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 12,
+      "played": "Rd8",
+      "stockfish": "Qc5",
+      "k=0": "Qc5",
+      "sticky": "Qc5",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 13,
+      "played": "Rxd7",
+      "stockfish": "Nxd7",
+      "k=0": "Rxd7",
+      "sticky": "Rxd7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 14,
+      "played": "Qe6",
+      "stockfish": "Qc5",
+      "k=0": "h6",
+      "sticky": "h6",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 15,
+      "played": "Nxd7",
+      "stockfish": "Nxd7",
+      "k=0": "Nxd7",
+      "sticky": "Nxd7",
+      "goal": "attack",
+      "goal_p": 0.74
+    },
+    {
+      "color": "black",
+      "move_no": 16,
+      "played": "Nxb8",
+      "stockfish": "Nxb8",
+      "k=0": "Nxb8",
+      "sticky": "Nxb8",
+      "goal": "attack",
+      "goal_p": 0.74
+    }
+  ]
+}

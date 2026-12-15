@@ -4,3 +4,7 @@ __pycache__/
 results/stockfish_cache.json
 *.exe
 results/search_cache*.json
+data/mide_*.pgn
+data/chesscom/
+results/mide_*
+viewer/mide.json

@@ -16,7 +16,8 @@ MATE_CAP = 10.0  # pawns
 def eval_all_moves(engine, fen, moves, depth):
     """Eval (pawns, mover's point of view, capped at +-10) for each move in `moves`."""
     board = chess.Board(fen)
-    infos = engine.analyse(board, chess.engine.Limit(depth=depth), multipv=len(moves))
+    # Time cap as a backstop: with many threads one position once ran for 20+ minutes.
+    infos = engine.analyse(board, chess.engine.Limit(depth=depth, time=15), multipv=len(moves))
     score = {}
     for info in infos:
         s = info["score"].pov(board.turn)
@@ -32,7 +33,7 @@ def eval_positions(positions, depth=10, cache_path="results/stockfish_cache.json
     todo = [f for f in positions if f"{depth}|{f}" not in cache]
     if todo:
         with chess.engine.SimpleEngine.popen_uci(STOCKFISH) as engine:
-            engine.configure({"Threads": max(1, (os.cpu_count() or 2) - 1), "Hash": 256})
+            engine.configure({"Threads": 4, "Hash": 256})   # more threads hung on some positions
             for i, fen in enumerate(todo):
                 cache[f"{depth}|{fen}"] = eval_all_moves(engine, fen, positions[fen], depth).tolist()
                 if (i + 1) % 50 == 0:

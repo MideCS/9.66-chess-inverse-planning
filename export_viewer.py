@@ -1,0 +1,110 @@
+"""Export one game's model internals as JSON for the move-by-move viewer.
+
+    python export_viewer.py --pgn data/mide_game_2026-12-06.pgn --label "Mide, rapid 2026-12-06" --out viewer/mide.json
+
+Fits on the game itself (in-sample, like the single-game pilots), then records for every
+target move: the board, the move played, the goal belief after each previous own move
+(prior -> evidence -> belief, the number-game step), and each model's top predictions.
+"""
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+import argparse
+import json
+from pathlib import Path
+
+import chess
+import numpy as np
+from scipy.special import logsumexp
+
+from chessgoals.data import build_examples, read_games
+from chessgoals.engine import eval_positions
+from chessgoals.features import GOALS
+from chessgoals.model import (fit_baseline, fit_blend, fit_sticky, log_move_given_goal,
+                              log_predict_baseline, log_predict_blend, log_predict_sticky, make_batch)
+from chessgoals.search import search_utilities
+
+
+def san(fen, uci):
+    b = chess.Board(fen)
+    return b.san(chess.Move.from_uci(uci))
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--pgn", required=True)
+    p.add_argument("--label", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--anonymize", action="store_true", help="replace player names with White/Black")
+    args = p.parse_args()
+
+    games = read_games(args.pgn)
+    examples, _ = build_examples(games, time_control=None)
+    fens = sorted({ex.fen for ex in examples} | {f for ex in examples for f, _ in ex.history})
+    utils = search_utilities(fens, ply=2, evaluator="goals")
+    evals = eval_positions({ex.fen: utils[ex.fen][0] for ex in examples})
+    b = make_batch(examples, utils, evals)
+
+    st, bf, bl = fit_sticky(b), fit_blend(b), fit_baseline(b)
+    beta, log_prior, h = st["beta"], st["log_prior"], st["h"]
+    preds = {"goals": log_predict_sticky(b, beta, log_prior, h),
+             "blend": log_predict_blend(b, bf["beta"], bf["w"]),
+             "stockfish": log_predict_baseline(b, bl["beta"])}
+
+    # Belief trajectory through the history, exactly as goal_posterior_sticky computes it.
+    ll = log_move_given_goal(b.HU, b.Hmask, beta)
+    played = np.take_along_axis(ll, b.Hy[:, :, None, None], axis=-1)[..., 0]     # (N, K, G)
+    # What the move itself says about the goal (it only enters the belief for later moves).
+    ll_now = log_move_given_goal(b.U, b.mask, beta)
+    own = np.take_along_axis(ll_now, b.y[:, None, None], axis=-1)[..., 0]          # (N, G)
+    own = np.exp(own - logsumexp(own, axis=1, keepdims=True))
+
+    g = games[0].headers
+    names = {"white": "White" if args.anonymize else g.get("White", "White"),
+             "black": "Black" if args.anonymize else g.get("Black", "Black")}
+    moves_out = []
+    for i, ex in enumerate(examples):
+        belief, steps = log_prior.copy(), []
+        for j, (fen, uci) in enumerate(ex.history):
+            evidence = played[i, j] - logsumexp(played[i, j])                  # normalized over goals
+            belief = belief + played[i, j]
+            belief -= logsumexp(belief)
+            steps.append({"san": san(fen, uci), "uci": uci, "fen": fen,
+                          "evidence": np.exp(evidence).round(3).tolist(),
+                          "belief": np.exp(belief).round(3).tolist()})
+            belief = np.logaddexp(np.log1p(-h) + belief, np.log(h) + log_prior)
+        n = int(b.mask[i].sum())
+        moves = utils[ex.fen][0]
+        tops = {}
+        for name, lp in preds.items():
+            order = np.argsort(-lp[i, :n])[:5]
+            tops[name] = [{"san": san(ex.fen, moves[k]), "uci": moves[k], "p": round(float(np.exp(lp[i, k])), 3)}
+                          for k in order]
+        y = int(b.y[i])
+        ev = b.E[i, :n]
+        moves_out.append({
+            "color": ex.color, "move_number": ex.move_number, "fen": ex.fen,
+            "played": {"san": san(ex.fen, ex.move), "uci": ex.move},
+            "p_played": {name: round(float(np.exp(lp[i, y])), 3) for name, lp in preds.items()},
+            "eval_played": round(float(ev[y]), 2), "eval_best": round(float(ev.max()), 2),
+            "engine_choice": bool(ev[y] >= ev.max() - 1e-6),
+            "history": steps,
+            "belief_now": np.exp(belief).round(3).tolist(),
+            "evidence_now": own[i].round(3).tolist(),
+            "top": tops, "n_legal": n,
+        })
+
+    moves_out.sort(key=lambda m: (m["move_number"], m["color"] != "white"))
+    out = {"label": args.label, "players": names,
+           "result": g.get("Result", "*"), "goals": GOALS,
+           "fitted": {"beta": round(beta, 2), "h": round(h, 2),
+                      "prior": np.exp(log_prior).round(3).tolist(),
+                      "blend_w": bf["w"].round(3).tolist()},
+           "moves": moves_out}
+    Path(args.out).parent.mkdir(exist_ok=True, parents=True)
+    Path(args.out).write_text(json.dumps(out))
+    print(f"wrote {args.out}: {len(moves_out)} moves")
+
+
+if __name__ == "__main__":
+    main()

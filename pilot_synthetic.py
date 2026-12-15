@@ -21,7 +21,7 @@ from chessgoals.model import (bootstrap_diff, fit_goal_model, goal_posterior, lo
 from chessgoals.simulate import simulate_games
 
 BETA_TRUE = 4.0
-PRIOR_TRUE = np.array([0.35, 0.20, 0.25, 0.20])   # attack, defend, develop, material
+PRIOR_TRUE = np.array([0.40, 0.25, 0.35])         # attack, defend, position
 HAZARDS = [0.0, 0.2, 1.0]
 N_GAMES, K_MAX = 40, 5
 
