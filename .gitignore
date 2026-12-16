@@ -10,3 +10,6 @@ results/mide_*
 viewer/mide.json
 viewer/mide_q.json
 results/stockfish_shard_*.json
+results/maia_cache.json
+results/maia2_models/
+results/memo_heldout_*

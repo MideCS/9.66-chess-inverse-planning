@@ -11,7 +11,11 @@ than Stockfish-softmax? The design doc is the "9.66 Final Project" PDF.
 | `chessgoals/features.py` | what a move does, as 9 python-chess features → 3 goals (attack, defend, position), all weights 1; candidate features for the study |
 | `chessgoals/engine.py` | Stockfish eval of every legal move (multipv, depth 10, mates capped at ±10), cached |
 | `chessgoals/model.py` | Bayesian goal inference, posterior predictive, Stockfish baseline, ML fitting, metrics, game-level bootstrap |
-| `chessgoals/memo_model.py` | the inference + prediction step in memo (`check_memo.py` verifies it matches numpy) |
+| `chessgoals/memo_model.py` | every model in memo: recursive sticky-goal inference, goal prediction, fixed blend, engine baseline |
+| `run_memo.py` | held-out test run entirely through memo (fitting by gradients through the memo programs); numpy re-scores as a check |
+| `check_memo.py` | checks each memo model against the numpy implementation (`chessgoals/model.py`) |
+| `chessgoals/maia.py` | Maia-2 move log-probabilities as an alternative quality source (`--quality-source maia`) |
+| `make_figure.py` | results figure (`results/figures/results.png`, `.pdf`) from a `run_memo.py` result |
 | `chessgoals/search.py` | older 2-ply goal search (a move scored by where it leads); kept for comparison, `--goals search` |
 | `chessgoals/simulate.py` | simulated goal-directed players with a known goal-switch rate |
 | `pilot_real.py` | end-to-end run on a PGN |
@@ -28,7 +32,7 @@ than Stockfish-softmax? The design doc is the "9.66 Final Project" PDF.
 
 ```
 uv venv %USERPROFILE%\.venvs\966 --python 3.12
-uv pip install --python %USERPROFILE%\.venvs\966 chess numpy scipy memo-lang
+uv pip install --python %USERPROFILE%\.venvs\966 chess numpy scipy memo-lang maia2 matplotlib
 ```
 Stockfish: download from stockfishchess.org and set `STOCKFISH_PATH` (defaults to the path in `engine.py`).
 
@@ -41,6 +45,8 @@ python pilot_real.py --pgn data/opera_game.pgn  # smoke test, in-sample (move-ty
 python pilot_real.py --goals search            # older 2-ply version for comparison
 python feature_study.py; python feature_compare.py   # feature ablation vs hand labels
 python pilot_real.py --pgn data/my_games.pgn --player <username> --test-frac 0.3
+python run_memo.py --pgn data/my_games.pgn --player <username> --quality-source stockfish   # or maia
+python make_figure.py results/memo_heldout.json
 python check_memo.py
 python check_features.py
 ```
@@ -62,6 +68,23 @@ python check_features.py
   The project now scores what each move does (Round 5), so this would apply to the search version only.
 
 ## Pilot findings
+
+### Round 7 (Dec 16, 2026): everything in memo; Maia-2 as the quality source
+
+- All models now run in memo (`run_memo.py`); the held-out numbers are identical to Round 6
+  (memo vs numpy probabilities differ by at most 1e-8 on every test move).
+- Maia-2 (rapid) replacing Stockfish, same split:
+
+| test NLL/move | with Stockfish | with Maia-2 |
+|---|---|---|
+| engine alone | 2.351 | 1.421 (top-1 56%, top-3 81%) |
+| goals + engine | 2.168 | 1.417 |
+| blend + engine | 2.164 | 1.424 |
+| goals + engine vs engine | +0.18 [+0.10, +0.27] | +0.004 [−0.016, +0.024] |
+
+- Reading: the move-type preferences beat Stockfish because they carry human style the engine
+  lacks; a human-trained model already has it, and the goals add nothing on top. Maia-2 puts all
+  ratings under 1100 in one band, so it is a generic sub-1100 player here.
 
 ### Round 6 (Dec 15, 2026): held-out test on Mide's games
 

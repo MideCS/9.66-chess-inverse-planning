@@ -43,6 +43,9 @@ def main():
                         "blend: control, the same search with one averaged goal")
     p.add_argument("--quality", action="store_true",
                    help="also fit variants where every goal shares a Stockfish-eval term (one more number)")
+    p.add_argument("--quality-source", choices=["stockfish", "maia"], default="stockfish",
+                   help="what scores move quality: Stockfish evals, or Maia-2 log-probabilities "
+                        "(human-like, rating-conditioned). With maia, every 'stockfish' row below is Maia.")
     p.add_argument("--fit-prior", action="store_true",
                    help="fit the goal prior (default: uniform, every goal equally likely a priori)")
     p.add_argument("--ply", type=int, default=2, help="search depth in half-moves (search/blend only)")
@@ -68,7 +71,16 @@ def main():
         feats = {f: position_utilities(f) for f in fens}
     # --quality also needs Stockfish evals of the history positions (more engine time).
     eval_fens = fens if args.quality else {ex.fen for ex in examples}
-    evals = eval_positions({f: feats[f][0] for f in eval_fens}, depth=args.depth)
+    if args.quality_source == "maia":
+        from chessgoals.maia import maia_positions
+        elos = {ex.fen: ex.elo for ex in examples}
+        for ex in examples:
+            for f, _ in ex.history:
+                elos.setdefault(f, ex.elo)
+        evals = maia_positions({f: feats[f][0] for f in eval_fens}, elos)
+        print("quality source: Maia-2 rapid (rows labeled 'stockfish' are Maia)")
+    else:
+        evals = eval_positions({f: feats[f][0] for f in eval_fens}, depth=args.depth)
     batch = make_batch(examples, feats, evals)
     names = GOALS if batch.U.shape[1] == len(GOALS) else ["blend"]
 
